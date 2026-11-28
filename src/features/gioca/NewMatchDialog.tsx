@@ -28,6 +28,7 @@ export function NewMatchDialog({ data, combos, idx, goalkeeperIds, onClose }: { 
   const leagueSettings = useLeagueSettings(data.league.id);
   const betting = useAdvancedEnabled(data.league.id);
   const [bettingSelected, setBettingSelected] = useState(true);
+  const [voteFormation, setVoteFormation] = useState(true);
   const [date, setDate] = useState(() => nextLeagueDay(leagueSettings.data?.day));
   // ora e luogo: si propongono quelli dell'ultima partita che li ha (di solito si gioca sempre allo stesso posto)
   const last = [...data.dataset.matches].reverse().find((x) => x.place || x.time);
@@ -83,7 +84,7 @@ export function NewMatchDialog({ data, combos, idx, goalkeeperIds, onClose }: { 
         scoreA: sa !== '' ? clampInt(sa, 0, 99, 0) : '', scoreB: sb !== '' ? clampInt(sb, 0, 99, 0) : '',
         // previsione al momento della creazione → "Precisione bilanciamento" esatta in seguito
         pred: +(combo.sA - combo.sB).toFixed(4), predRank: combo.custom ? 0 : idx + 1,
-        formationOptions: sa === '' && sb === '' ? ordered.map((candidate) => snapshotFormation(candidate, players,
+        formationOptions: voteFormation && canBetOnMatch ? ordered.map((candidate) => snapshotFormation(candidate, players,
           candidate.custom ? 0 : combos.indexOf(candidate) + 1)) : undefined,
       });
       await qc.invalidateQueries({ queryKey: LEAGUE_HISTORY_QUERY_KEY });
@@ -133,7 +134,18 @@ export function NewMatchDialog({ data, combos, idx, goalkeeperIds, onClose }: { 
               <span style={{ opacity: 0.7 }}>(viene salvata per misurare la precisione)</span>
             </div>
           </div>
-          <div className="formation-publish-note">⭐ Pubblicando una partita senza risultato apri per 24 ore la scelta delle squadre a tutti i membri Premium della lega. La formazione mostrata resta quella iniziale in caso di pareggio o zero voti.</div>
+          <fieldset className="new-match-formation-section">
+            <legend>Scelta della formazione</legend>
+            <label className="new-match-formation-option">
+              <input type="radio" name="nm-formation-choice" checked={voteFormation && canBetOnMatch} disabled={!canBetOnMatch || busy} onChange={() => setVoteFormation(true)} />
+              <span><strong>Fai votare le formazioni</strong><small>La lega vota per 24 ore. La formazione più votata diventa definitiva; in caso di parità vince la più precisa.</small></span>
+            </label>
+            <label className="new-match-formation-option">
+              <input type="radio" name="nm-formation-choice" checked={!voteFormation || !canBetOnMatch} disabled={busy} onChange={() => setVoteFormation(false)} />
+              <span><strong>Conferma la formazione scelta dall’admin</strong><small>Le squadre mostrate sopra diventano subito definitive, senza aprire un sondaggio.</small></span>
+            </label>
+            {!canBetOnMatch ? <small className="new-match-formation-hint">Con un risultato già inserito, la formazione viene confermata direttamente.</small> : null}
+          </fieldset>
           <div className="new-match-betting-section">
             <label className={`new-match-betting-option${betting.data === true && canBetOnMatch ? '' : ' is-disabled'}`} htmlFor="nm-betting">
               <input id="nm-betting" type="checkbox" disabled={busy || betting.data !== true || !canBetOnMatch} checked={betting.data === true && canBetOnMatch && bettingSelected} onChange={(event) => setBettingSelected(event.target.checked)} />
