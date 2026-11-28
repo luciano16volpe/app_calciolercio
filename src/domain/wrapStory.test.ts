@@ -2,7 +2,8 @@ import { expect, test } from 'vitest';
 import { wrapStory } from './wrapStory';
 import type { PlayerWrap } from './playerWrap';
 
-const base: PlayerWrap = { season: 'Estate 26', status: 'chiusa', stats: null, awards: [], feats: [] };
+const base: PlayerWrap = { season: 'Estate 26', start: '2026-06-01', end: '2026-08-31', status: 'chiusa', stats: null,
+  pairs: { friend: null, cursed: null, nemesis: null, victim: null }, awards: [], feats: [] };
 
 test('il racconto sceglie un numero reale e non inventa premi', () => {
   expect(wrapStory(base)).toMatchObject({ headline: 'La storia deve ancora iniziare.', spotlight: { value: '0' }, winRate: 0 });

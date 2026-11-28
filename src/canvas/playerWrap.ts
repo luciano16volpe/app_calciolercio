@@ -1,4 +1,5 @@
 import { initials } from '../domain/format';
+import type { WrapVoteInsights } from '../data/playerWrapVotes';
 import type { PlayerWrap } from '../domain/playerWrap';
 import { wrapStory } from '../domain/wrapStory';
 import { fitText, newCanvas, roundRect, SHARE_FONT } from './share';
@@ -9,8 +10,12 @@ const muted = '#b5bdc9';
 const plainTitle = (title: string) => title.replace(/^[^\p{L}\p{N}]+/u, '');
 
 /** Poster verticale del Wrap: copertina, numero protagonista e palmarès essenziale. */
-export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageElement | null): HTMLCanvasElement {
-  const W = 720, H = 1180;
+export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageElement | null, voteInsights?: WrapVoteInsights | null): HTMLCanvasElement {
+  const featuredPair = wrap.pairs.friend ?? wrap.pairs.victim;
+  const featuredPairLabel = wrap.pairs.friend ? 'Compagno d’oro' : 'Vittima preferita';
+  const featuredVote = voteInsights?.favored ?? voteInsights?.penalized;
+  const extras = Number(!!featuredPair) + Number(!!featuredVote);
+  const W = 720, H = 1180 + (extras ? 60 + extras * 45 : 0);
   const { canvas, ctx } = newCanvas(W, H);
   const font = SHARE_FONT;
   const story = wrapStory(wrap);
@@ -153,6 +158,30 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
     ctx.fillStyle = muted;
     ctx.font = font('600 18px');
     ctx.fillText('Ogni stagione scrive una nuova storia.', 55, 1009);
+  }
+  if (extras) {
+    ctx.fillStyle = gold;
+    ctx.font = font('900 18px');
+    ctx.fillText('LE TUE CONNESSIONI', 55, 1170);
+    let y = 1207;
+    ctx.font = font('700 16px');
+    if (featuredPair) {
+      ctx.fillStyle = ink;
+      ctx.fillText(fitText(ctx, `${featuredPairLabel}: ${featuredPair.name}`, 430), 55, y);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = gold;
+      ctx.fillText(`${Math.round(featuredPair.w / featuredPair.n * 100)}% vittorie`, 665, y);
+      ctx.textAlign = 'left';
+      y += 45;
+    }
+    if (featuredVote) {
+      ctx.fillStyle = ink;
+      ctx.fillText(fitText(ctx, `${voteInsights?.favored ? 'Più premiato' : 'Più penalizzato'}: ${featuredVote.name}`, 430), 55, y);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = gold;
+      ctx.fillText(`${featuredVote.percent}% dei voti`, 665, y);
+      ctx.textAlign = 'left';
+    }
   }
   ctx.textAlign = 'right';
   ctx.fillStyle = muted;

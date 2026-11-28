@@ -25,6 +25,7 @@ test('il Wrap sceglie la stagione terminata e conta solo le partite giocate', ()
   const wrap = playerWrap(data, players[0]!, [], '2026-10-01');
   expect(wrap?.season).toBe('Estate 26');
   expect(wrap?.stats).toMatchObject({ pres: 3, w: 2, l: 1, goals: 3, assist: 1, voteAvg: 7 });
+  expect(wrap?.pairs.victim).toMatchObject({ name: 'Bruno', w: 2, n: 3 });
   expect(wrap?.awards.some((award) => award.title.includes('Goleador'))).toBe(true);
 });
 

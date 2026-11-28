@@ -1046,6 +1046,10 @@ export type Database = {
 
     }
     Functions: {
+      player_wrap_vote_insights: {
+        Args: { p_league: string; p_player: string; p_start: string; p_end: string }
+        Returns: Json
+      }
       community_vote_state: {
         Args: { p_match: string }
         Returns: Json
