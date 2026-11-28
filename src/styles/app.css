@@ -958,15 +958,15 @@ input[type=file]{display:none}
 .formation-vote-teams b { color: var(--text); }
 #match-balance .formation-vote-summary { margin: 10px 0; }
 .formation-option { padding: 13px; }
-.formation-option-head b { font-size: 18px; }
+.formation-option-head b { font-size: 14px; }
 .formation-option-head span { font-size: 13px; line-height: 1.4; }
 .formation-option-teams { gap: 12px; }
 .formation-team { min-width: 0; padding: 0 0 10px; border: 1px solid var(--gray3); border-radius: 12px; overflow: hidden; background: var(--gray); }
-.formation-team-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; }
+.formation-team-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; }
 .formation-team-blue .formation-team-head { background: #1760ad; color: white; }
 .formation-team-white .formation-team-head { background: #e8e9ec; color: #252932; }
-.formation-team-head strong { font-size: 16px; }
-.formation-team-head span { font-size: 12px; font-weight: 800; white-space: nowrap; }
+.formation-team-head strong { font-size: 14px; }
+.formation-team-head span { font-size: 11px; font-weight: 800; white-space: nowrap; }
 .formation-team small { padding: 9px 12px 0; font-size: 12px; }
 .formation-team ol { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin: 10px; padding: 0; list-style: none; counter-reset: roster; }
 .formation-team li { display: flex; gap: 6px; align-items: center; min-height: 42px; padding: 6px 8px; box-sizing: border-box; border: 1px solid var(--gray3); border-radius: 8px; background: var(--gray2); font-size: 12px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
