@@ -957,7 +957,7 @@ input[type=file]{display:none}
 .formation-vote-teams { display: grid; gap: 3px; margin-top: 7px; color: var(--text2); font-size: 11px; line-height: 1.4; }
 .formation-vote-teams b { color: var(--text); }
 #match-balance .formation-vote-summary { margin: 10px 0; }
-.formation-option { padding: 16px; }
+.formation-option { padding: 13px; }
 .formation-option-head b { font-size: 18px; }
 .formation-option-head span { font-size: 13px; line-height: 1.4; }
 .formation-option-teams { gap: 12px; }
@@ -968,9 +968,10 @@ input[type=file]{display:none}
 .formation-team-head strong { font-size: 16px; }
 .formation-team-head span { font-size: 12px; font-weight: 800; white-space: nowrap; }
 .formation-team small { padding: 9px 12px 0; font-size: 12px; }
-.formation-team ol { display: grid; gap: 0; margin: 8px 10px 0; padding: 0; list-style: none; counter-reset: roster; }
-.formation-team li { display: flex; gap: 9px; align-items: baseline; padding: 7px 4px; border-top: 1px solid var(--gray3); font-size: 14px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
-.formation-team li::before { counter-increment: roster; content: counter(roster) '.'; flex: none; min-width: 18px; color: var(--text2); font-size: 11px; font-weight: 800; }
+.formation-team ol { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin: 10px; padding: 0; list-style: none; counter-reset: roster; }
+.formation-team li { display: flex; gap: 6px; align-items: center; min-height: 42px; padding: 6px 8px; box-sizing: border-box; border: 1px solid var(--gray3); border-radius: 8px; background: var(--gray2); font-size: 12px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.formation-team li::before { counter-increment: roster; content: counter(roster) '.'; flex: none; min-width: 14px; color: var(--text2); font-size: 10px; font-weight: 900; }
+@media(max-width:340px){.formation-team ol{gap:4px;margin:8px}.formation-team li{gap:4px;padding:5px;font-size:11px}}
 .formation-key-metrics { gap: 8px; }
 .formation-key-metrics span { display: grid; gap: 2px; flex: 1 1 130px; padding: 8px 10px; font-size: 11px; }
 .formation-key-metrics b { font-size: 16px; }
