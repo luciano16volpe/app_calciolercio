@@ -1,141 +1,162 @@
 import { initials } from '../domain/format';
 import type { PlayerWrap } from '../domain/playerWrap';
-import { fitText, newShareCanvas, roundRect, SHARE_C, SHARE_FONT } from './share';
+import { wrapStory } from '../domain/wrapStory';
+import { fitText, newCanvas, roundRect, SHARE_FONT } from './share';
 
+const ink = '#f8f5ed';
+const gold = '#f4ca67';
+const muted = '#b5bdc9';
 const plainTitle = (title: string) => title.replace(/^[^\p{L}\p{N}]+/u, '');
 
-/** Immagine verticale condivisibile del riepilogo personale di fine stagione. */
+/** Poster verticale del Wrap: copertina, numero protagonista e palmarès essenziale. */
 export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageElement | null): HTMLCanvasElement {
-  const W = 720;
-  const awardsCount = Math.max(1, wrap.awards.length);
-  const featsHeight = wrap.feats.length ? 64 + wrap.feats.length * 48 : 0;
-  const H = 678 + awardsCount * 74 + featsHeight + 80;
-  const { canvas, ctx } = newShareCanvas(W, H);
-  const F = SHARE_FONT;
-  const background = ctx.createLinearGradient(0, 0, W, H);
-  background.addColorStop(0, '#10182b');
-  background.addColorStop(.6, '#182339');
-  background.addColorStop(1, '#0f1620');
-  ctx.fillStyle = background;
+  const W = 720, H = 1180;
+  const { canvas, ctx } = newCanvas(W, H);
+  const font = SHARE_FONT;
+  const story = wrapStory(wrap);
+  const stats = wrap.stats;
+  const gradient = ctx.createLinearGradient(0, 0, W, H);
+  gradient.addColorStop(0, '#162b45');
+  gradient.addColorStop(.52, '#0a1729');
+  gradient.addColorStop(1, '#070d18');
+  ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#f2c94c';
-  ctx.font = F('900 26px');
-  ctx.textAlign = 'left';
-  ctx.fillText('CALCIO LERCIO', 42, 63);
-  ctx.fillStyle = SHARE_C.SUB;
-  ctx.font = F('700 18px');
-  ctx.fillText('IL TUO WRAP DI STAGIONE', 42, 93);
-  ctx.fillStyle = SHARE_C.TXT;
-  ctx.font = F('900 49px');
-  const oneLine = ctx.measureText(name).width <= 460;
-  if (oneLine) ctx.fillText(name, 42, 174);
-  else {
-    const words = name.trim().split(/\s+/);
-    const middle = Math.max(1, Math.ceil(words.length / 2));
-    ctx.font = F('900 41px');
-    ctx.fillText(fitText(ctx, words.slice(0, middle).join(' '), 460), 42, words.length === 1 ? 174 : 153);
-    if (words.length > 1) ctx.fillText(fitText(ctx, words.slice(middle).join(' '), 460), 42, 199);
-  }
-  ctx.fillStyle = '#f2c94c';
-  ctx.font = F('800 29px');
-  ctx.fillText(wrap.season, 42, oneLine ? 215 : 241);
-  if (wrap.status === 'in chiusura') {
-    ctx.fillStyle = SHARE_C.SUB;
-    ctx.font = F('600 15px');
-    ctx.fillText('Premi provvisori: la stagione è ancora in chiusura', 42, oneLine ? 243 : 262);
-  }
 
-  const cx = 592, cy = 158, radius = 82;
+  // Linee da campo e cerchi concentrici: profondità senza coprire il testo.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(244,202,103,.11)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(550, 290, 205, 0, Math.PI * 2);
+  ctx.arc(550, 290, 245, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.06)';
+  ctx.strokeRect(36, 36, W - 72, H - 72);
+  ctx.beginPath();
+  ctx.moveTo(36, 650);
+  ctx.lineTo(W - 36, 650);
+  ctx.moveTo(36, 900);
+  ctx.lineTo(W - 36, 900);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = gold;
+  ctx.font = font('900 22px');
+  ctx.fillText('CALCIO LERCIO', 55, 85);
+  ctx.fillStyle = muted;
+  ctx.font = font('700 17px');
+  ctx.fillText('WRAP DI STAGIONE', 55, 112);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = gold;
+  ctx.font = font('800 18px');
+  ctx.fillText(fitText(ctx, wrap.season.toUpperCase(), 250), W - 55, 87);
+
+  const cx = 540, cy = 304, radius = 148;
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.clip();
-  ctx.fillStyle = '#345a81';
+  const photoBg = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+  photoBg.addColorStop(0, '#416e94');
+  photoBg.addColorStop(1, '#182f50');
+  ctx.fillStyle = photoBg;
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
   if (photo) {
     const side = Math.min(photo.naturalWidth, photo.naturalHeight);
     ctx.drawImage(photo, (photo.naturalWidth - side) / 2, (photo.naturalHeight - side) / 2,
       side, side, cx - radius, cy - radius, radius * 2, radius * 2);
   } else {
-    ctx.fillStyle = '#fff';
-    ctx.font = F('900 58px');
+    ctx.fillStyle = ink;
+    ctx.font = font('900 95px');
     ctx.textAlign = 'center';
-    ctx.fillText(initials(name), cx, cy + 20);
+    ctx.fillText(initials(name), cx, cy + 32);
   }
   ctx.restore();
-  ctx.strokeStyle = '#f2c94c';
+  ctx.strokeStyle = gold;
   ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
   ctx.stroke();
 
-  const s = wrap.stats;
-  const numbers: Array<[string, string]> = [
-    ['PRESENZE', String(s?.pres ?? 0)], ['VITTORIE', String(s?.w ?? 0)], ['GOL', String(s?.goals ?? 0)],
-    ['ASSIST', String(s?.assist ?? 0)], ['MEDIA VOTO', s?.voteAvg == null ? '—' : s.voteAvg.toFixed(2).replace('.', ',')], ['METE', String(s?.meta ?? 0)],
-  ];
-  numbers.forEach(([label, value], index) => {
-    const x = 42 + index % 3 * 216;
-    const y = 282 + Math.floor(index / 3) * 132;
-    ctx.fillStyle = SHARE_C.CARD;
-    roundRect(ctx, x, y, 200, 112, 16);
-    ctx.fill();
-    ctx.fillStyle = SHARE_C.SUB;
-    ctx.font = F('800 16px');
-    ctx.textAlign = 'left';
-    ctx.fillText(label, x + 18, y + 31);
-    ctx.fillStyle = '#fff';
-    ctx.font = F('900 47px');
-    ctx.fillText(value, x + 18, y + 86);
-  });
-  ctx.fillStyle = SHARE_C.SUB;
-  ctx.font = F('600 19px');
-  ctx.textAlign = 'center';
-  ctx.fillText(`${s?.w ?? 0} vinte  ·  ${s?.d ?? 0} pareggiate  ·  ${s?.l ?? 0} perse  ·  ${s?.votes.length ?? 0} pagelle`, W / 2, 563);
-
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#f2c94c';
-  ctx.font = F('900 27px');
-  ctx.fillText('PREMI DI STAGIONE', 42, 637);
-  wrap.awards.forEach((award, index) => {
-    const y = 655 + index * 74;
-    ctx.fillStyle = SHARE_C.CARD;
-    roundRect(ctx, 42, y, 636, 65, 12);
-    ctx.fill();
-    ctx.fillStyle = award.shame ? '#fb7185' : '#f2c94c';
-    ctx.font = F('800 20px');
-    ctx.fillText(fitText(ctx, plainTitle(award.title), 340), 58, y + 27);
-    ctx.textAlign = 'right';
-    ctx.font = F('700 16px');
-    ctx.fillText(fitText(ctx, award.value, 230), 662, y + 27);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = SHARE_C.SUB;
-    ctx.font = F('500 14px');
-    ctx.fillText(fitText(ctx, award.description, 596), 58, y + 50);
+  ctx.fillStyle = gold;
+  ctx.font = font('900 16px');
+  ctx.fillText('LA STAGIONE DI', 55, 190);
+  const words = name.trim().split(/\s+/);
+  const split = Math.max(1, Math.ceil(words.length / 2));
+  const lines = words.length > 1 ? [words.slice(0, split).join(' '), words.slice(split).join(' ')] : [name];
+  ctx.fillStyle = ink;
+  ctx.font = font('900 47px');
+  lines.forEach((line, i) => ctx.fillText(fitText(ctx, line, 320), 55, 250 + i * 58));
+  ctx.fillStyle = 'rgba(244,202,103,.22)';
+  ctx.font = font('900 115px');
+  ctx.fillText(String(stats?.pres ?? 0).padStart(2, '0'), 50, 446);
+
+  ctx.fillStyle = ink;
+  ctx.font = font('900 42px');
+  ctx.fillText(fitText(ctx, story.headline, W - 110), 55, 530);
+  ctx.fillStyle = muted;
+  ctx.font = font('600 18px');
+  ctx.fillText('LA TUA STAGIONE, IN UNA SOLA IMMAGINE.', 55, 564);
+
+  // Un numero protagonista, poi una striscia breve di dati.
+  ctx.fillStyle = gold;
+  ctx.font = font('900 126px');
+  ctx.fillText(story.spotlight.value, 55, 782);
+  ctx.font = font('800 20px');
+  ctx.fillText(story.spotlight.label, 260, 735);
+  ctx.fillStyle = muted;
+  ctx.font = font('600 17px');
+  ctx.fillText(fitText(ctx, story.spotlight.sentence, 400), 260, 765);
+  const metrics: Array<[string, string]> = [
+    ['PRESENZE', String(stats?.pres ?? 0)],
+    ['VITTORIE', String(stats?.w ?? 0)],
+    ['ASSIST', String(stats?.assist ?? 0)],
+    ['MEDIA VOTO', stats?.voteAvg == null ? '—' : stats.voteAvg.toFixed(2).replace('.', ',')],
+  ];
+  metrics.forEach(([label, value], index) => {
+    const x = 55 + index * 158;
+    ctx.fillStyle = ink;
+    ctx.font = font('900 30px');
+    ctx.fillText(value, x, 842);
+    ctx.fillStyle = muted;
+    ctx.font = font('700 12px');
+    ctx.fillText(label, x, 866);
   });
-  if (!wrap.awards.length) {
-    ctx.fillStyle = SHARE_C.SUB;
-    ctx.font = F('600 18px');
-    ctx.fillText('Nessun premio assegnato in questa stagione.', 42, 705);
-  }
-  if (wrap.feats.length) {
-    const start = 678 + awardsCount * 74;
-    ctx.fillStyle = '#f2c94c';
-    ctx.font = F('900 27px');
-    ctx.fillText('IMPRESE', 42, start + 18);
-    wrap.feats.forEach((feat, index) => {
-      const y = start + 48 + index * 48;
-      ctx.fillStyle = SHARE_C.TXT;
-      ctx.font = F('700 19px');
-      ctx.fillText(`${plainTitle(feat.title)}  ×${feat.count}`, 42, y);
-      ctx.fillStyle = SHARE_C.SUB;
-      ctx.font = F('500 14px');
-      ctx.fillText(feat.description, 42, y + 20);
+
+  ctx.fillStyle = gold;
+  ctx.font = font('900 18px');
+  ctx.fillText('IL TUO PALMARÈS', 55, 948);
+  const awards = wrap.awards.slice(0, 3);
+  if (awards.length) {
+    awards.forEach((award, index) => {
+      const y = 970 + index * 50;
+      ctx.fillStyle = 'rgba(255,255,255,.065)';
+      roundRect(ctx, 55, y, 610, 44, 9);
+      ctx.fill();
+      ctx.fillStyle = award.shame ? '#fb8ea0' : ink;
+      ctx.font = font('800 18px');
+      ctx.fillText(fitText(ctx, plainTitle(award.title), 390), 70, y + 28);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = award.shame ? '#fb8ea0' : gold;
+      ctx.font = font('800 16px');
+      ctx.fillText(fitText(ctx, award.value, 180), 648, y + 28);
+      ctx.textAlign = 'left';
     });
+    if (wrap.awards.length > 3) {
+      ctx.fillStyle = muted;
+      ctx.font = font('600 14px');
+      ctx.fillText(`+ ${wrap.awards.length - 3} altri premi nel Wrap`, 55, 1127);
+    }
+  } else {
+    ctx.fillStyle = muted;
+    ctx.font = font('600 18px');
+    ctx.fillText('Ogni stagione scrive una nuova storia.', 55, 1009);
   }
-  ctx.fillStyle = SHARE_C.SUB;
-  ctx.textAlign = 'center';
-  ctx.font = F('600 15px');
-  ctx.fillText('CalcioLercio  ·  La tua stagione in numeri', W / 2, H - 28);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = muted;
+  ctx.font = font('600 14px');
+  ctx.fillText('CalcioLercio  ·  Il tuo Wrap', W - 55, H - 22);
   return canvas;
 }

@@ -1,13 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useImageTools } from '../../app/ImageViewer';
 import { drawPlayerWrap } from '../../canvas/playerWrap';
 import { loadImage } from '../../canvas/images';
+import { initials } from '../../domain/format';
 import type { PlayerWrap } from '../../domain/playerWrap';
+import { wrapStory } from '../../domain/wrapStory';
 
-const value = (n: number | null | undefined) => n == null ? '—' : n.toFixed(2).replace('.', ',');
+const decimal = (n: number | null | undefined) => n == null ? '—' : n.toFixed(2).replace('.', ',');
+const chapters = ['La tua stagione', 'I tuoi numeri', 'I tuoi premi'];
 
 export function PlayerWrapDialog({ name, photo, wrap, onClose }: { name: string; photo: string | null; wrap: PlayerWrap | null; onClose: () => void }) {
   const { showImage } = useImageTools();
+  const [chapter, setChapter] = useState(0);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopImmediatePropagation(); onClose(); } };
     document.addEventListener('keydown', onKey);
@@ -17,27 +21,43 @@ export function PlayerWrapDialog({ name, photo, wrap, onClose }: { name: string;
     if (!wrap) return;
     const canvas = loadImage(photo).then((image) => drawPlayerWrap(name, wrap, image));
     showImage(`Wrap ${wrap.season} · ${name}`, canvas, `wrap_${wrap.season.replace(/\s+/g, '_')}_${name.replace(/\s+/g, '_')}.png`,
-      `🏆 Il Wrap di ${name} · ${wrap.season}`);
+      `Il Wrap di ${name} · ${wrap.season}`);
   };
+  const story = wrap ? wrapStory(wrap) : null;
   const stats = wrap?.stats;
+  const positiveAwards = wrap?.awards.filter((award) => !award.shame) ?? [];
+  const otherAwards = wrap?.awards.filter((award) => award.shame) ?? [];
   return <div className="player-wrap-overlay" role="dialog" aria-modal="true" aria-label={`Wrap di ${name}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="player-wrap-panel">
-      <div className="player-wrap-head"><div><small>CALCIO LERCIO · WRAP</small><h2>{name}</h2><strong>{wrap?.season ?? 'Passata stagione'}</strong></div>
-        <button type="button" aria-label="Chiudi Wrap" onClick={onClose}>✕</button></div>
-      {!wrap ? <p className="player-wrap-empty">Non c’è ancora una stagione terminata da raccontare.</p> : <>
-        {wrap.status === 'in chiusura' ? <p className="player-wrap-note">La stagione è in chiusura: i premi possono ancora cambiare.</p> : null}
-        <div className="player-wrap-numbers">
-          <div><b>{stats?.pres ?? 0}</b><span>Presenze</span></div><div><b>{stats?.w ?? 0}</b><span>Vittorie</span></div><div><b>{stats?.goals ?? 0}</b><span>Gol</span></div>
-          <div><b>{stats?.assist ?? 0}</b><span>Assist</span></div><div><b>{value(stats?.voteAvg)}</b><span>Media voto</span></div><div><b>{stats?.meta ?? 0}</b><span>Mete</span></div>
-        </div>
-        <div className="player-wrap-record">{stats?.w ?? 0} vinte · {stats?.d ?? 0} pareggiate · {stats?.l ?? 0} perse · {stats?.votes.length ?? 0} pagelle</div>
-        <h3>🏆 Premi di stagione</h3>
-        {wrap.awards.length ? wrap.awards.map((award) => <div className={`player-wrap-award${award.shame ? ' shame' : ''}`} key={award.title}>
-          <div><strong>{award.title}</strong><b>{award.value}</b></div><small>{award.description}</small>
-        </div>) : <p className="player-wrap-empty">Nessun premio assegnato in questa stagione.</p>}
-        {wrap.feats.length ? <><h3>✨ Imprese</h3>{wrap.feats.map((feat) => <div className="player-wrap-feat" key={feat.title}>
-          <strong>{feat.title} ×{feat.count}</strong><small>{feat.description}</small></div>)}</> : null}
-        <button type="button" className="btn btn-primary btn-full player-wrap-create" onClick={create}>🖼️ Crea immagine del Wrap</button>
+      <div className="player-wrap-topbar"><span className="player-wrap-brand">CALCIO LERCIO <i /> WRAP</span><button type="button" className="player-wrap-close" aria-label="Chiudi Wrap" onClick={onClose}>✕</button></div>
+      {!wrap || !story ? <div className="player-wrap-no-season"><span>✦</span><h2>La prossima storia sarà tua.</h2><p>Non c’è ancora una stagione conclusa da raccontare per {name}.</p></div> : <>
+        <div className="player-wrap-progress" aria-label={`Capitolo ${chapter + 1} di 3`}>{chapters.map((label, index) => <button key={label} type="button" className={index <= chapter ? 'active' : ''} aria-label={label} aria-current={index === chapter ? 'step' : undefined} onClick={() => setChapter(index)} />)}</div>
+        <main className={`player-wrap-stage player-wrap-stage-${chapter}`} key={chapter}>
+          {chapter === 0 ? <div className="player-wrap-cover">
+            <div className="player-wrap-cover-art" aria-hidden="true"><div className="player-wrap-orbit" /><div className="player-wrap-photo">{photo ? <img src={photo} alt="" /> : <span>{initials(name)}</span>}</div><span className="player-wrap-cover-number">{String(stats?.pres ?? 0).padStart(2, '0')}</span></div>
+            <div className="player-wrap-cover-copy"><span className="player-wrap-kicker">LA STAGIONE DI {wrap.season.toUpperCase()}</span><h2>{name}</h2><p>{story.headline}</p></div>
+            <div className="player-wrap-cover-bottom"><span>{stats?.pres ?? 0} {stats?.pres === 1 ? 'PRESENZA' : 'PRESENZE'}</span><span>{stats?.w ?? 0} {stats?.w === 1 ? 'VITTORIA' : 'VITTORIE'}</span><span>{wrap.awards.length} {wrap.awards.length === 1 ? 'PREMIO' : 'PREMI'}</span></div>
+          </div> : null}
+          {chapter === 1 ? <div className="player-wrap-numbers-story">
+            <span className="player-wrap-kicker">CAPITOLO 02 / I NUMERI</span><h2>Il tuo segno<br />sul campo.</h2>
+            <div className="player-wrap-spotlight"><span className="player-wrap-spotlight-value">{story.spotlight.value}</span><div><strong>{story.spotlight.label}</strong><p>{story.spotlight.sentence}</p></div></div>
+            <div className="player-wrap-stat-line"><span>Partite giocate</span><strong>{stats?.pres ?? 0}</strong></div>
+            <div className="player-wrap-stat-line"><span>Vittorie</span><strong>{stats?.w ?? 0} <small>/ {stats?.pres ?? 0}</small></strong></div>
+            <div className="player-wrap-win-track" aria-label={`${story.winRate}% di vittorie`}><span style={{ width: `${story.winRate}%` }} /></div>
+            <div className="player-wrap-win-caption">{story.winRate}% di vittorie · {stats?.d ?? 0} pareggi · {stats?.l ?? 0} sconfitte</div>
+            <div className="player-wrap-mini-stats"><div><b>{stats?.goals ?? 0}</b><small>GOL</small></div><div><b>{stats?.assist ?? 0}</b><small>ASSIST</small></div><div><b>{stats?.meta ?? 0}</b><small>METE</small></div><div><b>{decimal(stats?.voteAvg)}</b><small>MEDIA VOTO</small></div></div>
+            <p className="player-wrap-votes">{stats?.votes.length ?? 0} {stats?.votes.length === 1 ? 'pagella' : 'pagelle'} con voto ufficiale</p>
+          </div> : null}
+          {chapter === 2 ? <div className="player-wrap-honours">
+            <span className="player-wrap-kicker">CAPITOLO 03 / I RICONOSCIMENTI</span><h2>Quello che<br />resta.</h2>
+            {positiveAwards.length ? <div className="player-wrap-feature-award"><span>IL TUO MOMENTO</span><strong>{positiveAwards[0]?.title}</strong><p>{positiveAwards[0]?.description}</p><b>{positiveAwards[0]?.value}</b></div> : <div className="player-wrap-feature-award player-wrap-feature-award-empty"><span>IL TUO MOMENTO</span><strong>{stats?.pres ? 'Sempre in campo.' : 'Il prossimo capitolo ti aspetta.'}</strong><p>{stats?.pres ? `${stats.pres} ${stats.pres === 1 ? 'partita giocata' : 'partite giocate'} in questa stagione.` : 'Ogni stagione è una nuova occasione.'}</p></div>}
+            {positiveAwards.slice(1).map((award) => <div className="player-wrap-honour-row" key={award.title}><span>{award.title}</span><b>{award.value}</b></div>)}
+            {otherAwards.map((award) => <div className="player-wrap-honour-row player-wrap-honour-row-shame" key={award.title}><span>{award.title}</span><b>{award.value}</b></div>)}
+            {wrap.feats.length ? <div className="player-wrap-feats"><span>IMPRESE DA RICORDARE</span>{wrap.feats.map((feat) => <div key={feat.title}><strong>{feat.title}</strong><b>×{feat.count}</b></div>)}</div> : null}
+            {wrap.status === 'in chiusura' ? <p className="player-wrap-provisional">La stagione è in chiusura: i premi possono ancora cambiare.</p> : null}
+          </div> : null}
+        </main>
+        <footer className="player-wrap-actions"><div className="player-wrap-navigation"><button type="button" onClick={() => setChapter((value) => Math.max(0, value - 1))} disabled={chapter === 0}>Indietro</button><span>{chapter + 1} / 3</span><button type="button" onClick={() => setChapter((value) => Math.min(2, value + 1))} disabled={chapter === 2}>Avanti →</button></div><button type="button" className="player-wrap-share" onClick={create}>Crea il poster da condividere ↗</button></footer>
       </>}
     </div>
   </div>;
