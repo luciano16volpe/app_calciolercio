@@ -25,7 +25,10 @@ export function PlayerWrapDialog({ playerId, name, photo, photos, wrap, textVers
   }, [onClose]);
   const create = () => {
     if (!wrap) return;
-    const canvas = loadImage(photo).then((image) => drawPlayerWrap(name, wrap, image));
+    // Foto delle coppie: si caricano insieme a quella del giocatore; chi non ce l'ha resta senza.
+    const mateIds = [...new Set(Object.values(wrap.pairs).flatMap((pair) => pair?.playerId ? [pair.playerId] : []))];
+    const canvas = Promise.all([loadImage(photo), ...mateIds.map((id) => loadImage(photoUrl(photos[id])))])
+      .then(([image, ...mates]) => drawPlayerWrap(name, wrap, image ?? null, Object.fromEntries(mateIds.map((id, i) => [id, mates[i] ?? null]))));
     showImage(`Wrap ${wrap.season} · ${name}`, canvas, `wrap_${wrap.season.replace(/\s+/g, '_')}_${name.replace(/\s+/g, '_')}.png`,
       `Il Wrap di ${name} · ${wrap.season}`);
   };

@@ -1263,3 +1263,9 @@ input[type=file]{display:none}
 .league-wrap-sheet-awards{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.league-wrap-sheet-awards span{padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.12);font-size:12px;font-weight:700}
 @media(max-width:360px){.league-wrap-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.league-wrap-award{animation:none}}
+/* LEGA WRAPPED · foto delle coppie accanto ai nomi */
+.league-wrap-winner-pair{grid-template-columns:auto minmax(0,1fr) auto}
+.league-wrap-winner-pair small{grid-column:1/-1}
+.league-wrap-pair-photos{display:flex;align-items:center}
+.league-wrap-pair-photos img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--wrap-gold);background:rgba(255,255,255,.1)}
+.league-wrap-pair-photos img+img{margin-left:-12px}

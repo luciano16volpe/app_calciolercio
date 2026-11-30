@@ -28,19 +28,30 @@ const SECTIONS: Array<{ section: WrapSection; label: string; kicker: string; hea
   { section: 'records', label: 'Record', kicker: 'IL GUINNESS DEI DISAGI', heading: 'I record della stagione.' },
 ];
 
-function Winners({ award }: { award: WrapAward }) {
-  return <div className="league-wrap-winners">{award.winners.map((w, i) => <div key={i} className="league-wrap-winner">
+type Photos = LeagueData['photos'];
+
+/** Foto dei due giocatori di una coppia (solo chi ce l'ha). */
+function PairPhotos({ keys, names, photos }: { keys: string[]; names: string[]; photos: Photos }) {
+  const shots = keys.map((key, i) => ({ key, name: names[i] ?? '', url: photoUrl(photos[key]) })).filter((s) => s.url);
+  if (!shots.length) return null;
+  return <span className="league-wrap-pair-photos" aria-hidden="true">{shots.map((s) => <img key={s.key} src={s.url!} alt="" loading="lazy" />)}</span>;
+}
+
+function Winners({ award, photos }: { award: WrapAward; photos: Photos }) {
+  return <div className="league-wrap-winners">{award.winners.map((w, i) => { const withPhotos = award.section === 'pairs' && w.keys.some((key) => photoUrl(photos[key]));
+    return <div key={i} className={`league-wrap-winner${withPhotos ? ' league-wrap-winner-pair' : ''}`}>
+    {withPhotos ? <PairPhotos keys={w.keys} names={w.names} photos={photos} /> : null}
     <strong>{w.names.join(' & ') || '—'}</strong>
     <b>{w.valueLabel}</b>
     {w.detail || w.date ? <small>{[w.detail, w.date ? shortDate(w.date) : '', w.result ? OUTCOME[w.result] : ''].filter(Boolean).join(' · ')}</small> : null}
-  </div>)}</div>;
+  </div>; })}</div>;
 }
 
-function AwardCard({ award }: { award: WrapAward }) {
+function AwardCard({ award, photos }: { award: WrapAward; photos: Photos }) {
   const [open, setOpen] = useState(false);
   return <article className={`league-wrap-award${award.soft ? ' league-wrap-award-soft' : ''}`}>
     <span className="player-wrap-kicker">{award.title.toUpperCase()}</span>
-    <Winners award={award} />
+    <Winners award={award} photos={photos} />
     {award.description ? <p>{award.description}</p> : null}
     <button type="button" className="league-wrap-why" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Chiudi' : 'Perché l\'ha vinto?'}</button>
     {open ? <div className="league-wrap-why-body">
@@ -137,11 +148,11 @@ export function LeagueWrapDialog({ wrap, data, onClose }: { wrap: LeagueWrap; da
         </div> : null}
         {page.kind === 'highlights' ? <div className="league-wrap-section">
           <span className="player-wrap-kicker">LE STATISTICHE PRINCIPALI</span><h2>I numeri<br />uno.</h2>
-          <div className="league-wrap-list">{highlights.map((a) => <AwardCard key={a.id} award={a} />)}</div>
+          <div className="league-wrap-list">{highlights.map((a) => <AwardCard key={a.id} award={a} photos={data.photos} />)}</div>
         </div> : null}
         {page.kind === 'section' ? <div className="league-wrap-section">
           <span className="player-wrap-kicker">{page.kicker}</span><h2>{page.heading}</h2>
-          <div className="league-wrap-list">{awardsOf(page.section).map((a) => <AwardCard key={a.id} award={a} />)}</div>
+          <div className="league-wrap-list">{awardsOf(page.section).map((a) => <AwardCard key={a.id} award={a} photos={data.photos} />)}</div>
         </div> : null}
         {page.kind === 'ceremony' ? <div className="league-wrap-section">
           <span className="player-wrap-kicker">CERIMONIA FINALE</span><h2>E il premio<br />va a…</h2>

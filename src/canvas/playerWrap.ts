@@ -113,7 +113,7 @@ function hexAlpha(hex: string, alpha: number) {
 }
 
 /** Poster verticale del Wrap: copertina, numero protagonista e palmarès essenziale. */
-export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageElement | null): HTMLCanvasElement {
+export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageElement | null, pairPhotos: Record<string, HTMLImageElement | null> = {}): HTMLCanvasElement {
   const W = 720, H = 1530;
   const { canvas, ctx } = newCanvas(W, H);
   const font = SHARE_FONT;
@@ -285,15 +285,34 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
     if (!pair) return;
     const x = 55 + index % 2 * 309, y = 1050 + Math.floor(index / 2) * 88;
     card(x, y, 300, 78);
+    // Foto del compagno o dell'avversario, se c'è: tonda a sinistra, il testo si sposta.
+    const mate = pair.playerId ? pairPhotos[pair.playerId] : null;
+    const tx = mate ? x + 74 : x + 14;
+    if (mate) {
+      const r = 26, px = x + 14 + r, py = y + 39;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.clip();
+      const side = Math.min(mate.naturalWidth, mate.naturalHeight);
+      ctx.drawImage(mate, (mate.naturalWidth - side) / 2, (mate.naturalHeight - side) / 2, side, side, px - r, py - r, r * 2, r * 2);
+      ctx.restore();
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, r + 1, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const width = 300 - (tx - x) - 14;
     ctx.fillStyle = muted;
     ctx.font = font('700 11px');
-    ctx.fillText(label, x + 14, y + 20);
+    ctx.fillText(fitText(ctx, label, width), tx, y + 20);
     ctx.fillStyle = ink;
     ctx.font = font('800 19px');
-    ctx.fillText(fitText(ctx, pair.name, 270), x + 14, y + 46);
+    ctx.fillText(fitText(ctx, pair.name, width), tx, y + 46);
     ctx.fillStyle = gold;
     ctx.font = font('700 12px');
-    ctx.fillText(`${Math.round(pair[result] / pair.n * 100)}% ${unit} · ${pair.n} partite`, x + 14, y + 65);
+    ctx.fillText(fitText(ctx, `${Math.round(pair[result] / pair.n * 100)}% ${unit} · ${pair.n} partite`, width), tx, y + 65);
   });
   else {
     ctx.fillStyle = muted;
