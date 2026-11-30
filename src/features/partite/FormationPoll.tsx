@@ -106,11 +106,11 @@ export function FormationPollModal({ data, matchId, onClose }: { data: LeagueDat
   useEffect(() => {
     if (!state?.is_admin || !state.is_open) return;
     let active = true;
-    const playerNames = new Map(data.dataset.players.map((player) => [player.id, player.name]));
-    drawFormationPollShare(matchDate, state.closes_at, state.options, playerNames)
-      .toBlob((blob) => { if (active && blob) setShareImage({ key: shareKey, blob }); }, 'image/png');
+    void drawFormationPollShare(matchId, matchDate, state.closes_at, state.options, data)
+      .then((canvas) => canvas.toBlob((blob) => { if (active && blob) setShareImage({ key: shareKey, blob }); }, 'image/png'))
+      .catch((error: unknown) => { if (active) console.error('Immagine formazioni non disponibile', error); });
     return () => { active = false; };
-  }, [data.dataset.players, matchDate, shareKey, state?.is_admin, state?.is_open, state?.closes_at, state?.options]);
+  }, [data, matchId, matchDate, shareKey, state?.is_admin, state?.is_open, state?.closes_at, state?.options]);
   const chosen = selection ?? state?.my_vote ?? null;
   const canVote = !!state?.is_open;
   const close = () => { releaseKeyboard(); onClose(); repairViewport(); };
