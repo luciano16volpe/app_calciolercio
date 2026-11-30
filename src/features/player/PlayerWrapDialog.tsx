@@ -16,7 +16,6 @@ const decimal = (n: number | null | undefined, digits = 2) => n == null ? '—' 
 export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap, textVersion, onClose }: { leagueId: string; playerId: string; name: string; photo: string | null; photos: LeagueData['photos']; wrap: PlayerWrap | null; textVersion?: string; onClose: () => void }) {
   const { showImage } = useImageTools();
   const [chapter, setChapter] = useState(0);
-  const [impactDetail, setImpactDetail] = useState<string>();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const voteInsights = usePlayerWrapVotes(leagueId, playerId, wrap?.start, wrap?.end);
   const texts = usePlayerWrapTexts(playerId, wrap?.timeline.map((match) => match.matchId) ?? [], textVersion);
@@ -54,12 +53,12 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
   const communityText = texts.data?.community;
   const communityMatch = wrap?.timeline.find((match) => match.matchId === communityText?.matchId);
   const historicalText = texts.data?.historical;
-  const impactDetails = [
-    { key: 'community', label: 'Votanti', available: !!communityText },
-    { key: 'historical', label: 'Storiche', available: !!historicalText },
-    { key: 'bias', label: 'Voti dati', available: !!(voteInsights.data?.favored || voteInsights.data?.penalized) },
-  ].filter((detail) => detail.available);
-  const visibleDetail = impactDetails.find((detail) => detail.key === impactDetail) ?? impactDetails[0];
+  // Un solo riquadro: la fonte con più dati nella stagione (a parità: votanti, poi storiche, poi voti dati).
+  const visibleDetail = [
+    { key: 'community', count: communityText ? texts.data?.communityCount ?? 1 : 0 },
+    { key: 'historical', count: historicalText ? texts.data?.historicalCount ?? 1 : 0 },
+    { key: 'bias', count: voteInsights.data?.favored || voteInsights.data?.penalized ? voteInsights.data.rated_matches : 0 },
+  ].filter((detail) => detail.count > 0).sort((a, b) => b.count - a.count)[0];
   return <div className="player-wrap-overlay" role="dialog" aria-modal="true" aria-label={`Wrap di ${name}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <div className={`player-wrap-panel player-wrap-${wrap ? wrapTheme(wrap.start) : 'winter'}`}>
       <div className="player-wrap-topbar"><span className="player-wrap-brand">CALCIO LERCIO <i /> WRAP</span><button type="button" className="player-wrap-close" aria-label="Chiudi Wrap" onClick={onClose}>✕</button></div>
@@ -83,10 +82,6 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
               <span>{officialVotes.count === 1 ? '1 pagella ufficiale' : `${officialVotes.count} pagelle ufficiali`}
                 {officialVotes.latest?.date ? ` · Ultima del ${formatDate(officialVotes.latest.date)}` : ''}</span>
             </div>
-            {impactDetails.length > 1 ? <div className="player-wrap-impact-controls" role="group" aria-label="Dettagli della stagione">
-              {impactDetails.map((detail) => <button key={detail.key} type="button" aria-pressed={visibleDetail?.key === detail.key}
-                onClick={() => setImpactDetail(detail.key)}>{detail.label}</button>)}
-            </div> : null}
             {visibleDetail?.key === 'community' && communityText ? <div className="player-wrap-impact-pagelle"><div>
               <small>VOTANTI{communityMatch ? <> · <span className="player-wrap-outcome" data-outcome={communityMatch.result}>{outcomeLabel[communityMatch.result]}</span></> : null}</small>
               {communityText.title ? <strong>{communityText.title}</strong> : null}

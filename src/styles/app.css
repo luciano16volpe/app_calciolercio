@@ -391,28 +391,6 @@ html[data-theme="dark"] .card{background:rgba(32,38,50,0.62);border-color:rgba(2
 .player-wrap-impact .player-wrap-impact-pagelle { grid-auto-rows: max-content; }
 .player-wrap-impact-pagelle strong { overflow-wrap: anywhere; }
 .player-wrap-impact .player-wrap-impact-pagelle p { -webkit-line-clamp: 3; }
-.player-wrap-impact-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.player-wrap-impact-controls button {
-  flex: 1;
-  padding: 6px;
-  border: 1px solid rgba(var(--wrap-rgb), .35);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--wrap-muted);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.player-wrap-impact-controls button[aria-pressed="true"] {
-  color: var(--wrap-gold);
-  background: rgba(var(--wrap-rgb), .14);
-  border-color: var(--wrap-gold);
-}
 @media (max-height: 580px) {
   .player-wrap-impact { padding-block: 8px; }
   .player-wrap-impact .player-wrap-mini-stats b { font-size: 22px; }

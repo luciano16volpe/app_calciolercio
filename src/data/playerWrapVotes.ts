@@ -50,26 +50,31 @@ export function usePlayerWrapTexts(playerId: string, matchIds: string[], textVer
         .eq('player_id', playerId).in('match_id', matchIds).abortSignal(signal);
       if (error) throw error;
       const byMatch = new Map((data ?? []).map((row) => [row.match_id, row]));
-      let community: WrapPagellaText | null = null;
-      let historical: WrapPagellaText | null = null;
+      const communityTexts: WrapPagellaText[] = [];
+      const editorCandidates: WrapPagellaText[] = [];
+      // Dal più recente: il primo di ogni fonte è quello mostrato, il conteggio serve a scegliere la fonte più ricca.
       for (const matchId of [...matchIds].reverse()) {
         const row = byMatch.get(matchId);
         if (!row || validVote(row.rating) === null) continue;
         const communityTitle = row.community_title?.trim() ?? '';
         const communityDescription = row.community_description?.trim() ?? '';
         if (communityTitle || communityDescription) {
-          community ??= { matchId, title: communityTitle, description: communityDescription };
+          communityTexts.push({ matchId, title: communityTitle, description: communityDescription });
           continue;
         }
-        if (historical || row.editor_rating !== null) continue;
+        if (row.editor_rating !== null) continue;
         const title = row.titolo?.trim() ?? '';
         const description = row.descrizione?.trim() ?? '';
-        if (!title && !description) continue;
-        // Anche un sondaggio senza descrizione può aver prodotto il voto ufficiale.
-        const poll = await supabase.rpc('community_voting_enabled', { p_match: matchId }).abortSignal(signal);
-        if (poll.data === false && !poll.error) historical = { matchId, title, description };
+        if (title || description) editorCandidates.push({ matchId, title, description });
       }
-      return { community, historical };
+      // Anche un sondaggio senza descrizione può aver prodotto il voto ufficiale: conta solo dove non c'era votazione.
+      const polls = await Promise.all(editorCandidates.map((text) =>
+        supabase.rpc('community_voting_enabled', { p_match: text.matchId }).abortSignal(signal)));
+      const historicalTexts = editorCandidates.filter((_text, i) => polls[i]!.data === false && !polls[i]!.error);
+      return {
+        community: communityTexts[0] ?? null, communityCount: communityTexts.length,
+        historical: historicalTexts[0] ?? null, historicalCount: historicalTexts.length,
+      };
     },
     staleTime: 5 * 60_000,
     retry: false,
