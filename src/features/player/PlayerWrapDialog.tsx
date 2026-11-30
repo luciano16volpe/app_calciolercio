@@ -4,14 +4,14 @@ import { drawPlayerWrap } from '../../canvas/playerWrap';
 import { loadImage } from '../../canvas/images';
 import { usePlayerWrapTexts, usePlayerWrapVotes } from '../../data/playerWrapVotes';
 import { photoUrl, type LeagueData } from '../../data/queries';
-import { initials } from '../../domain/format';
-import type { PlayerWrap } from '../../domain/playerWrap';
+import { formatDate, initials } from '../../domain/format';
+import { wrapVoteSummary, type PlayerWrap } from '../../domain/playerWrap';
 import { wrapStory } from '../../domain/wrapStory';
 import { wrapPages } from '../../domain/wrapPages';
 import { wrapTheme } from '../../domain/wrapTheme';
 
 const outcomeLabel = { W: 'VITTORIA', D: 'PAREGGIO', L: 'SCONFITTA' } as const;
-const decimal = (n: number | null | undefined) => n == null ? '—' : n.toFixed(2).replace('.', ',');
+const decimal = (n: number | null | undefined, digits = 2) => n == null ? '—' : n.toFixed(digits).replace('.', ',');
 
 export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap, textVersion, onClose }: { leagueId: string; playerId: string; name: string; photo: string | null; photos: LeagueData['photos']; wrap: PlayerWrap | null; textVersion?: string; onClose: () => void }) {
   const { showImage } = useImageTools();
@@ -50,8 +50,7 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
   };
   const page = pages[activeChapter];
   const stats = wrap?.stats;
-  const receivedVotes = (wrap?.timeline ?? []).flatMap((match) => match.vote === null ? [] : [match.vote]);
-  const latestVote = [...(wrap?.timeline ?? [])].reverse().find((match) => match.vote !== null);
+  const officialVotes = wrapVoteSummary(stats);
   const pagelle = [...(wrap?.timeline ?? [])].reverse().map((match) => ({ text: texts.data?.[match.matchId], result: match.result }));
   const communityEntry = pagelle.find(({ text }) => text && (text.communityTitle || text.communityDescription));
   const communityText = communityEntry?.text;
@@ -78,7 +77,13 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
             <h2>Il tuo segno sul campo.</h2>
             <div className="player-wrap-spotlight"><span className="player-wrap-spotlight-value">{story.spotlight.value}</span><div><strong>{story.spotlight.label}</strong><p>{story.spotlight.sentence}</p></div></div>
             <div className="player-wrap-mini-stats"><div><b>{stats?.goals ?? 0}</b><small>GOL</small></div><div><b>{stats?.assist ?? 0}</b><small>ASSIST</small></div><div><b>{stats?.meta ?? 0}</b><small>METE</small></div></div>
-            <div className="player-wrap-impact-votes"><div><small>ULTIMO VOTO</small><b>{latestVote?.vote == null ? '—' : latestVote.vote.toFixed(1).replace('.', ',')}</b></div><div><small>MEDIA</small><b>{decimal(stats?.voteAvg)}</b></div><div><small>MIGLIORE</small><b>{receivedVotes.length ? Math.max(...receivedVotes).toFixed(1).replace('.', ',') : '—'}</b></div><span>{receivedVotes.length} pagelle ricevute</span></div>
+            <div className="player-wrap-impact-votes" role="group" aria-label="Pagelle ufficiali">
+              <div><small>ULTIMO VOTO UFFICIALE</small><b>{decimal(officialVotes.latest?.v, 1)}</b></div>
+              <div><small>MEDIA</small><b>{decimal(officialVotes.average)}</b></div>
+              <div><small>MIGLIORE</small><b>{decimal(officialVotes.best, 1)}</b></div>
+              <span>{officialVotes.count === 1 ? '1 pagella ufficiale' : `${officialVotes.count} pagelle ufficiali`}
+                {officialVotes.latest?.date ? ` · Ultima del ${formatDate(officialVotes.latest.date)}` : ''}</span>
+            </div>
             {impactDetails.length > 1 ? <div className="player-wrap-impact-controls" role="group" aria-label="Dettagli della stagione">
               {impactDetails.map((detail) => <button key={detail.key} type="button" aria-pressed={visibleDetail?.key === detail.key}
                 onClick={() => setImpactDetail(detail.key)}>{detail.label}</button>)}

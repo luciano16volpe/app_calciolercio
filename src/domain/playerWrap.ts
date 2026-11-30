@@ -23,12 +23,23 @@ export interface WrapMatch {
   date: string;
   result: 'W' | 'D' | 'L';
   vote: number | null;
-  editorVote: number | null;
   performance: number | null;
   goals: number;
   assist: number;
   meta: number;
   title: string;
+}
+
+/** Il voto ufficiale comprende le pagelle storiche e, per le nuove partite, il risultato del sondaggio. */
+export function wrapVoteSummary(stats: PlayerSeason | null | undefined) {
+  const votes = stats?.votes ?? [];
+  let latest: PlayerSeason['votes'][number] | null = null;
+  let best: number | null = null;
+  for (const vote of votes) {
+    if (!latest || vote.date > latest.date || (vote.date === latest.date && vote.matchId > latest.matchId)) latest = vote;
+    if (best === null || vote.v > best) best = vote.v;
+  }
+  return { latest, best, average: stats?.voteAvg ?? null, count: votes.length };
 }
 
 /** Ultima stagione terminata della lega, con numeri delle sole partite giocate e premi dell'Albo. */
@@ -59,7 +70,7 @@ export function playerWrap(data: Dataset, player: Pick<Player, 'id' | 'name'>, a
     if (!result) return [];
     const rating = completed.ratings.find((row) => row.matchId === match.id && playerKey(data.players, row.playerId, row.player).key === key);
     return [{ matchId: match.id, date: match.date ?? '', result,
-      vote: validVote(rating?.rating), editorVote: validVote(rating?.editorRating), performance: rating ? mvpPerf(rating) : null,
+      vote: validVote(rating?.rating), performance: rating ? mvpPerf(rating) : null,
       goals: Number(rating?.goals) || 0, assist: Number(rating?.assist) || 0, meta: Number(rating?.meta) || 0,
       title: typeof rating?.communityTitle === 'string' ? rating.communityTitle.trim() : '' }];
   }).sort((a, b) => a.date.localeCompare(b.date) || a.matchId.localeCompare(b.matchId));

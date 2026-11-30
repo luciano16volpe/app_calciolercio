@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { playerWrap, wrapBannerSeason } from './playerWrap';
+import { playerWrap, wrapBannerSeason, wrapVoteSummary } from './playerWrap';
 import type { Dataset } from './types';
 
 const players = [
@@ -31,6 +31,23 @@ test('il Wrap sceglie la stagione terminata e conta solo le partite giocate', ()
   expect(wrap?.timeline.map((match) => match.performance)).toEqual([8.3, 8.5, 6]);
   expect(wrap?.pairs.victim).toMatchObject({ playerId: 'b', name: 'Bruno', w: 2, n: 3 });
   expect(wrap?.awards.some((award) => award.title.includes('Goleador'))).toBe(true);
+});
+
+test('il Wrap conta le pagelle storiche e i voti finali, saltando le pagelle solo editoriali', () => {
+  const ratings = [
+    { ...data.ratings[0]! }, // Vecchia pagella: il voto valido è in rating.
+    { ...data.ratings[1]!, editorRating: 4 }, // Voto finale e voto editoriale separati.
+    { ...data.ratings[2]!, rating: null, editorRating: 10 }, // Partita più recente, senza voto ufficiale.
+  ];
+  const wrap = playerWrap({ ...data, ratings }, players[0]!, [], '2026-10-01');
+  expect(wrapVoteSummary(wrap?.stats)).toEqual({
+    latest: { v: 8, date: '2026-07-10', matchId: 'estate-2' },
+    average: 7.5,
+    best: 8,
+    count: 2,
+  });
+  const editorialOnly = playerWrap({ ...data, ratings: [ratings[2]!] }, players[0]!, [], '2026-10-01');
+  expect(wrapVoteSummary(editorialOnly?.stats)).toEqual({ latest: null, average: null, best: null, count: 0 });
 });
 
 test('senza una stagione precedente il Wrap non è disponibile', () => {

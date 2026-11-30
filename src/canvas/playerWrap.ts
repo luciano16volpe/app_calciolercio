@@ -1,6 +1,6 @@
 import { initials } from '../domain/format';
 import type { WrapVoteInsights } from '../data/playerWrapVotes';
-import type { PlayerWrap } from '../domain/playerWrap';
+import { wrapVoteSummary, type PlayerWrap } from '../domain/playerWrap';
 import { wrapStory } from '../domain/wrapStory';
 import { wrapPalette, wrapTheme, type WrapTheme } from '../domain/wrapTheme';
 import { fitText, newCanvas, roundRect, SHARE_FONT } from './share';
@@ -257,19 +257,24 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
     ctx.stroke();
     ctx.globalAlpha = 1;
   };
-  section('PAGELLE RICEVUTE E VOTI ESPRESSI', 925);
-  const votes = wrap.timeline.map((match) => match.vote).filter((vote): vote is number => vote !== null);
+  section('PAGELLE UFFICIALI E VOTI ESPRESSI', 925);
+  const votes = wrapVoteSummary(stats);
+  const voteMetrics = [
+    { label: 'PAGELLE', value: String(votes.count) },
+    { label: 'ULTIMO UFFICIALE', value: votes.latest?.v.toFixed(1).replace('.', ',') ?? '—' },
+    { label: 'MEDIA', value: votes.average?.toFixed(2).replace('.', ',') ?? '—' },
+    { label: 'MIGLIORE', value: votes.best?.toFixed(1).replace('.', ',') ?? '—' },
+  ];
   card(55, 946, 610, 55);
-  ctx.fillStyle = muted;
-  ctx.font = font('700 14px');
-  ctx.fillText('PAGELLE', 72, 969);
-  ctx.fillText('MEDIA', 280, 969);
-  ctx.fillText('MIGLIORE', 468, 969);
-  ctx.fillStyle = ink;
-  ctx.font = font('900 22px');
-  ctx.fillText(String(votes.length), 72, 992);
-  ctx.fillText(stats?.voteAvg == null ? '—' : stats.voteAvg.toFixed(2).replace('.', ','), 280, 992);
-  ctx.fillText(votes.length ? Math.max(...votes).toFixed(1).replace('.', ',') : '—', 468, 992);
+  voteMetrics.forEach(({ label, value }, index) => {
+    const x = 72 + index * 149;
+    ctx.fillStyle = muted;
+    ctx.font = font('700 13px');
+    ctx.fillText(label, x, 969);
+    ctx.fillStyle = ink;
+    ctx.font = font('900 22px');
+    ctx.fillText(value, x, 992);
+  });
   const biases = [
     voteInsights?.favored ? { label: 'PIÙ PREMIATO DA TE', value: voteInsights.favored } : null,
     voteInsights?.penalized ? { label: 'PIÙ PENALIZZATO DA TE', value: voteInsights.penalized } : null,
@@ -291,7 +296,7 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
   else {
     ctx.fillStyle = muted;
     ctx.font = font('600 16px');
-    ctx.fillText(votes.length ? 'Nessuna preferenza di voto calcolabile.' : 'Nessun voto disponibile per questa stagione.', 55, 1045);
+    ctx.fillText(votes.count ? 'Nessuna preferenza di voto calcolabile.' : 'Nessun voto ufficiale disponibile per questa stagione.', 55, 1045);
   }
 
   section('LE TUE COPPIE', 1160);

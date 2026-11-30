@@ -35,7 +35,9 @@ export interface Rating {
   matchId: string;
   player?: string;
   playerId?: string | null;
+  /** Voto valido per le medie: pagella storica o media finale dei votanti. */
   rating?: number | string | null;
+  /** Voto editoriale goliardico, tenuto fuori dalle statistiche. */
   editorRating?: number | string | null;
     communityTitle?: string | null;
     communityDescription?: string | null;
