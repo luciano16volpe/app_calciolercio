@@ -24,8 +24,16 @@ try {
   await db.query('insert into community_vote_settings values($1,now())', [historical]);
   await db.query('insert into community_votes values($1,$2,$3,$4)', [historical, player, voter, 7.5]);
   await db.exec(readFileSync(new URL('../supabase/migrations/20270119000000_titoli_pagelle_votanti.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/20270120000000_descrizioni_titoli_votanti.sql', import.meta.url), 'utf8'));
   const backfill = await db.query('select community_title from match_players where match_id=$1', [historical]);
   if (!backfill.rows[0].community_title) throw new Error('I voti già conclusi non hanno ricevuto un titolo');
+  const descriptions = await db.query('select count(*) as total from community_title_descriptions');
+  if (Number(descriptions.rows[0].total) !== 200) throw new Error('Descrizioni incomplete');
+  const historicalDescription = await db.query(`select mp.community_description,d.description from match_players mp
+    join community_title_descriptions d on d.rule_id=mp.community_title_rule and d.title=mp.community_title
+    where mp.match_id=$1`, [historical]);
+  if (historicalDescription.rows[0].community_description !== historicalDescription.rows[0].description)
+    throw new Error('La descrizione precedente non è stata aggiornata');
   const counts = await db.query('select (select count(*) from community_title_rules) rules,(select count(*) from community_title_variants) titles');
   if (Number(counts.rows[0].rules) !== 100 || Number(counts.rows[0].titles) !== 200) throw new Error('Catalogo incompleto');
   const predicates = await db.query('select id,predicate from community_title_rules order by id');
@@ -42,7 +50,8 @@ try {
   await db.query('update community_vote_settings set finalized_at=now() where match_id=$1', [match]);
   const result = await db.query('select community_title_rule,community_title,community_description,titolo,descrizione from match_players where match_id=$1', [match]);
   const row = result.rows[0];
-  if (row.community_title_rule !== 70 || !row.community_title || !row.community_description.includes('3 gol') || row.titolo !== 'Titolo editore' || row.descrizione !== 'Testo editore')
+  const selectedDescription = await db.query('select description from community_title_descriptions where rule_id=$1 and title=$2', [70, row.community_title]);
+  if (row.community_title_rule !== 70 || !row.community_title || row.community_description !== selectedDescription.rows[0]?.description || row.titolo !== 'Titolo editore' || row.descrizione !== 'Testo editore')
     throw new Error('Titolo votanti o separazione editore errati: ' + JSON.stringify(row));
   const nextMatch = '55555555-5555-4555-8555-555555555555';
   await db.query('insert into matches values($1,$2,$3)', [nextMatch, league, '2026-12-01']);
@@ -58,6 +67,6 @@ try {
   const reopened = await db.query('select community_title,community_description,titolo from match_players where match_id=$1', [match]);
   if (reopened.rows[0].community_title !== null || reopened.rows[0].community_description !== null || reopened.rows[0].titolo !== 'Titolo editore')
     throw new Error('Riapertura non ha ritirato il titolo dei votanti');
-  console.log('Catalogo 100/200, regole, varianti, testo editoriale e riapertura: OK');
+  console.log('Catalogo 100/200, descrizioni personalizzate, backfill e riapertura: OK');
 } catch (error) { console.error(error.message, error.detail ?? ''); process.exitCode = 1; }
 finally { await db.close(); }
