@@ -2,23 +2,56 @@ import { initials } from '../domain/format';
 import type { WrapVoteInsights } from '../data/playerWrapVotes';
 import type { PlayerWrap } from '../domain/playerWrap';
 import { wrapStory } from '../domain/wrapStory';
-import { wrapPalette, wrapTheme } from '../domain/wrapTheme';
+import { wrapPalette, wrapTheme, type WrapTheme } from '../domain/wrapTheme';
 import { fitText, newCanvas, roundRect, SHARE_FONT } from './share';
 
 const ink = '#f8f5ed';
 const plainTitle = (title: string) => title.replace(/^[^\p{L}\p{N}]+/u, '');
 
+function seasonArtwork(ctx: CanvasRenderingContext2D, theme: WrapTheme, accent: string, height: number) {
+  ctx.save();
+  ctx.strokeStyle = accent;
+  ctx.fillStyle = accent;
+  ctx.lineWidth = 2;
+  if (theme === 'winter') {
+    for (let x = -height; x < 1000; x += 64) {
+      ctx.globalAlpha = .055;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + height, height); ctx.stroke();
+    }
+  } else if (theme === 'spring') {
+    for (const [x, y, radius] of [[635, 230, 250], [35, 1060, 180], [650, 1390, 130]] as const) {
+      ctx.globalAlpha = .075;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath(); ctx.ellipse(x, y, radius, radius * .3, i * Math.PI / 4, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+  } else if (theme === 'summer') {
+    ctx.translate(690, 75);
+    for (let i = 0; i < 24; i++) {
+      const angle = i * Math.PI / 12;
+      ctx.globalAlpha = i % 2 ? .045 : .09;
+      ctx.beginPath(); ctx.moveTo(Math.cos(angle) * 125, Math.sin(angle) * 125);
+      ctx.lineTo(Math.cos(angle) * 920, Math.sin(angle) * 920); ctx.stroke();
+    }
+  } else {
+    for (const [x, y] of [[640, 250], [60, 1140], [670, 1440]] as const) {
+      for (let radius = 75; radius < 310; radius += 36) {
+        ctx.globalAlpha = .09 - radius / 6000;
+        ctx.beginPath(); ctx.ellipse(x, y, radius * 1.4, radius * .7, -.35, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 /** Poster verticale del Wrap: copertina, numero protagonista e palmarès essenziale. */
 export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageElement | null, voteInsights?: WrapVoteInsights | null): HTMLCanvasElement {
-  const featuredPair = wrap.pairs.friend ?? wrap.pairs.victim;
-  const featuredPairLabel = wrap.pairs.friend ? 'Compagno d’oro' : 'Vittima preferita';
-  const featuredVote = voteInsights?.favored ?? voteInsights?.penalized;
-  const extras = Number(!!featuredPair) + Number(!!featuredVote);
-  const W = 720, H = 1180 + (extras ? 60 + extras * 45 : 0);
+  const W = 720, H = 1660;
   const { canvas, ctx } = newCanvas(W, H);
   const font = SHARE_FONT;
   const story = wrapStory(wrap);
-  const palette = wrapPalette[wrapTheme(wrap.start)];
+  const theme = wrapTheme(wrap.start);
+  const palette = wrapPalette[theme];
   const gold = palette.accent;
   const muted = palette.muted;
   const stats = wrap.stats;
@@ -28,6 +61,7 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
   gradient.addColorStop(1, palette.background[2]);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
+  seasonArtwork(ctx, theme, gold, H);
 
   // Linee da campo e cerchi concentrici: profondità senza coprire il testo.
   ctx.save();
@@ -136,58 +170,110 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
     ctx.fillText(label, x, 866);
   });
 
-  ctx.fillStyle = gold;
-  ctx.font = font('900 18px');
-  ctx.fillText('IL TUO PALMARÈS', 55, 948);
-  const awards = wrap.awards.slice(0, 3);
-  if (awards.length) {
-    awards.forEach((award, index) => {
-      const y = 970 + index * 50;
-      ctx.fillStyle = 'rgba(255,255,255,.065)';
-      roundRect(ctx, 55, y, 610, 44, 9);
-      ctx.fill();
-      ctx.fillStyle = award.shame ? '#fb8ea0' : ink;
-      ctx.font = font('800 18px');
-      ctx.fillText(fitText(ctx, plainTitle(award.title), 390), 70, y + 28);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = award.shame ? '#fb8ea0' : gold;
-      ctx.font = font('800 16px');
-      ctx.fillText(fitText(ctx, award.value, 180), 648, y + 28);
-      ctx.textAlign = 'left';
-    });
-    if (wrap.awards.length > 3) {
-      ctx.fillStyle = muted;
-      ctx.font = font('600 14px');
-      ctx.fillText(`+ ${wrap.awards.length - 3} altri premi nel Wrap`, 55, 1127);
-    }
-  } else {
-    ctx.fillStyle = muted;
-    ctx.font = font('600 18px');
-    ctx.fillText('Ogni stagione scrive una nuova storia.', 55, 1009);
-  }
-  if (extras) {
+  const section = (label: string, y: number) => {
     ctx.fillStyle = gold;
     ctx.font = font('900 18px');
-    ctx.fillText('LE TUE CONNESSIONI', 55, 1170);
-    let y = 1207;
-    ctx.font = font('700 16px');
-    if (featuredPair) {
-      ctx.fillStyle = ink;
-      ctx.fillText(fitText(ctx, `${featuredPairLabel}: ${featuredPair.name}`, 430), 55, y);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = gold;
-      ctx.fillText(`${Math.round(featuredPair.w / featuredPair.n * 100)}% vittorie`, 665, y);
-      ctx.textAlign = 'left';
-      y += 45;
-    }
-    if (featuredVote) {
-      ctx.fillStyle = ink;
-      ctx.fillText(fitText(ctx, `${voteInsights?.favored ? 'Più premiato' : 'Più penalizzato'}: ${featuredVote.name}`, 430), 55, y);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = gold;
-      ctx.fillText(`${featuredVote.percent}% dei voti`, 665, y);
-      ctx.textAlign = 'left';
-    }
+    ctx.fillText(label, 55, y);
+    ctx.globalAlpha = .38;
+    ctx.fillRect(55, y + 11, 610, 1);
+    ctx.globalAlpha = 1;
+  };
+  const card = (x: number, y: number, w: number, h: number) => {
+    ctx.fillStyle = 'rgba(255,255,255,.055)';
+    roundRect(ctx, x, y, w, h, 12);
+    ctx.fill();
+    ctx.strokeStyle = gold;
+    ctx.globalAlpha = .23;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  };
+  section('I TUOI VOTI', 925);
+  const votes = wrap.timeline.map((match) => match.vote).filter((vote): vote is number => vote !== null);
+  card(55, 946, 610, 55);
+  ctx.fillStyle = muted;
+  ctx.font = font('700 14px');
+  ctx.fillText('PAGELLE', 72, 969);
+  ctx.fillText('MEDIA', 280, 969);
+  ctx.fillText('MIGLIORE', 468, 969);
+  ctx.fillStyle = ink;
+  ctx.font = font('900 22px');
+  ctx.fillText(String(votes.length), 72, 992);
+  ctx.fillText(stats?.voteAvg == null ? '—' : stats.voteAvg.toFixed(2).replace('.', ','), 280, 992);
+  ctx.fillText(votes.length ? Math.max(...votes).toFixed(1).replace('.', ',') : '—', 468, 992);
+  const biases = [
+    voteInsights?.favored ? { label: 'PIÙ PREMIATO DA TE', value: voteInsights.favored } : null,
+    voteInsights?.penalized ? { label: 'PIÙ PENALIZZATO DA TE', value: voteInsights.penalized } : null,
+  ].filter((item): item is { label: string; value: NonNullable<WrapVoteInsights['favored']> } => item !== null);
+  if (biases.length) biases.forEach(({ label, value }, index) => {
+    const y = 1012 + index * 57;
+    card(55, y, 610, 50);
+    ctx.fillStyle = muted;
+    ctx.font = font('700 12px');
+    ctx.fillText(label, 70, y + 17);
+    ctx.fillStyle = ink;
+    ctx.font = font('800 18px');
+    ctx.fillText(fitText(ctx, value.name, 365), 70, y + 40);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = gold;
+    ctx.fillText(`${value.percent}% · ${value.votes} voti`, 648, y + 38);
+    ctx.textAlign = 'left';
+  });
+  else {
+    ctx.fillStyle = muted;
+    ctx.font = font('600 16px');
+    ctx.fillText(votes.length ? 'Nessuna preferenza di voto calcolabile.' : 'Nessun voto disponibile per questa stagione.', 55, 1045);
+  }
+
+  section('LE TUE COPPIE', 1160);
+  const pairs = [
+    { label: 'COMPAGNO D’ORO', pair: wrap.pairs.friend, result: 'w' as const, unit: 'vittorie' },
+    { label: 'COMPAGNO MALEDETTO', pair: wrap.pairs.cursed, result: 'l' as const, unit: 'sconfitte' },
+    { label: 'BESTIA NERA', pair: wrap.pairs.nemesis, result: 'l' as const, unit: 'sconfitte' },
+    { label: 'VITTIMA PREFERITA', pair: wrap.pairs.victim, result: 'w' as const, unit: 'vittorie' },
+  ].filter((item) => item.pair);
+  if (pairs.length) pairs.forEach(({ label, pair, result, unit }, index) => {
+    if (!pair) return;
+    const x = 55 + index % 2 * 309, y = 1180 + Math.floor(index / 2) * 88;
+    card(x, y, 300, 78);
+    ctx.fillStyle = muted;
+    ctx.font = font('700 11px');
+    ctx.fillText(label, x + 14, y + 20);
+    ctx.fillStyle = ink;
+    ctx.font = font('800 19px');
+    ctx.fillText(fitText(ctx, pair.name, 270), x + 14, y + 46);
+    ctx.fillStyle = gold;
+    ctx.font = font('700 12px');
+    ctx.fillText(`${Math.round(pair[result] / pair.n * 100)}% ${unit} · ${pair.n} partite`, x + 14, y + 65);
+  });
+  else {
+    ctx.fillStyle = muted;
+    ctx.font = font('600 16px');
+    ctx.fillText('Le coppie richiedono almeno 3 partite insieme.', 55, 1217);
+  }
+
+  section('IL TUO PALMARÈS', 1390);
+  const awards = wrap.awards.slice(0, 3);
+  if (awards.length) awards.forEach((award, index) => {
+    const y = 1410 + index * 53;
+    card(55, y, 610, 45);
+    ctx.fillStyle = award.shame ? '#fb8ea0' : ink;
+    ctx.font = font('800 18px');
+    ctx.fillText(fitText(ctx, plainTitle(award.title), 390), 70, y + 29);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = award.shame ? '#fb8ea0' : gold;
+    ctx.font = font('800 16px');
+    ctx.fillText(fitText(ctx, award.value, 180), 648, y + 29);
+    ctx.textAlign = 'left';
+  });
+  else {
+    ctx.fillStyle = muted;
+    ctx.font = font('600 18px');
+    ctx.fillText('Ogni stagione scrive una nuova storia.', 55, 1450);
+  }
+  if (wrap.awards.length > 3) {
+    ctx.fillStyle = muted;
+    ctx.font = font('600 14px');
+    ctx.fillText(`+ ${wrap.awards.length - 3} altri premi nel Wrap`, 55, 1585);
   }
   ctx.textAlign = 'right';
   ctx.fillStyle = muted;
