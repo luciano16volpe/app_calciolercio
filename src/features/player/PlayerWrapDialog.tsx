@@ -32,15 +32,16 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, onClos
       `Il Wrap di ${name} · ${wrap.season}`);
   };
   const story = wrap ? wrapStory(wrap) : null;
-  const pages = wrap ? wrapPages(wrap) : [];
-  const page = pages[Math.min(chapter, pages.length - 1)];
+  const pages = wrap ? wrapPages(wrap, !!(voteInsights.data?.favored || voteInsights.data?.penalized)) : [];
+  const activeChapter = Math.min(chapter, pages.length - 1);
+  const page = pages[activeChapter];
   const stats = wrap?.stats;
   return <div className="player-wrap-overlay" role="dialog" aria-modal="true" aria-label={`Wrap di ${name}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="player-wrap-panel">
       <div className="player-wrap-topbar"><span className="player-wrap-brand">CALCIO LERCIO <i /> WRAP</span><button type="button" className="player-wrap-close" aria-label="Chiudi Wrap" onClick={onClose}>✕</button></div>
       {!wrap || !story ? <div className="player-wrap-no-season"><span>✦</span><h2>La prossima storia sarà tua.</h2><p>Non c’è ancora una stagione conclusa da raccontare per {name}.</p></div> : <>
-        <div className="player-wrap-progress" aria-label={`Pagina ${chapter + 1} di ${pages.length}`}>{pages.map((item, index) => <button key={`${item.kind}-${index}`} type="button" className={index <= chapter ? 'active' : ''} aria-label={item.label} aria-current={index === chapter ? 'step' : undefined} onClick={() => setChapter(index)} />)}</div>
-        <main className={`player-wrap-stage player-wrap-stage-${page?.kind}`} key={chapter}>
+        <div className="player-wrap-progress" aria-label={`Pagina ${activeChapter + 1} di ${pages.length}`}>{pages.map((item, index) => <button key={`${item.kind}-${index}`} type="button" className={index <= activeChapter ? 'active' : ''} aria-label={item.label} aria-current={index === activeChapter ? 'step' : undefined} onClick={() => setChapter(index)} />)}</div>
+        <main className={`player-wrap-stage player-wrap-stage-${page?.kind}`} key={activeChapter}>
           {page?.kind === 'cover' ? <div className="player-wrap-cover">
             <div className="player-wrap-cover-art" aria-hidden="true"><div className="player-wrap-orbit" /><div className="player-wrap-photo">{photo ? <img src={photo} alt="" /> : <span>{initials(name)}</span>}</div><span className="player-wrap-cover-number">{String(stats?.pres ?? 0).padStart(2, '0')}</span></div>
             <div className="player-wrap-cover-copy"><span className="player-wrap-kicker">LA STAGIONE DI {wrap.season.toUpperCase()}</span><h2>{name}</h2><p>{story.headline}</p></div>
@@ -91,7 +92,7 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, onClos
             {page.items.map((feat) => <div className="player-wrap-feat-card" key={feat.title}><strong>{feat.title}</strong><span>×{feat.count}</span><small>{feat.description}</small></div>)}
           </div> : null}
         </main>
-        <footer className="player-wrap-actions"><div className="player-wrap-navigation"><button type="button" onClick={() => setChapter((value) => Math.max(0, value - 1))} disabled={chapter === 0}>Indietro</button><span>{chapter + 1} / {pages.length}</span><button type="button" onClick={() => setChapter((value) => Math.min(pages.length - 1, value + 1))} disabled={chapter === pages.length - 1}>Avanti →</button></div><button type="button" className="player-wrap-share" onClick={create}>Crea il poster da condividere ↗</button></footer>
+        <footer className="player-wrap-actions"><div className="player-wrap-navigation"><button type="button" onClick={() => setChapter(Math.max(0, activeChapter - 1))} disabled={activeChapter === 0}>Indietro</button><span>{activeChapter + 1} / {pages.length}</span><button type="button" onClick={() => setChapter(Math.min(pages.length - 1, activeChapter + 1))} disabled={activeChapter === pages.length - 1}>Avanti →</button></div><button type="button" className="player-wrap-share" onClick={create}>Crea il poster da condividere ↗</button></footer>
       </>}
     </div>
   </div>;

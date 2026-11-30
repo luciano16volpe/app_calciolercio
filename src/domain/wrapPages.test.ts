@@ -15,6 +15,14 @@ test('il Wrap distribuisce tutti i premi e le imprese senza perderne', () => {
   expect(pages.filter((page) => page.kind === 'feats').every((page) => page.items.length <= 4)).toBe(true);
 });
 
-test('anche senza premi resta una pagina conclusiva', () => {
-  expect(wrapPages(base).map((page) => page.kind)).toEqual(['cover', 'impact', 'record', 'pairs', 'votes', 'awards']);
+test('le pagine senza dati non compaiono nel Wrap', () => {
+  expect(wrapPages(base).map((page) => page.kind)).toEqual(['cover']);
+});
+
+test('le pagine di coppie e votazioni compaiono solo quando hanno contenuto', () => {
+  const withSeason = { ...base, stats: { pres: 3 } as PlayerWrap['stats'] };
+  expect(wrapPages(withSeason).map((page) => page.kind)).toEqual(['cover', 'impact', 'record']);
+  const withPairs = { ...withSeason, pairs: { ...base.pairs, friend: { name: 'Amico', n: 3, w: 2, d: 0, l: 1 } } };
+  expect(wrapPages(withPairs).map((page) => page.kind)).toEqual(['cover', 'impact', 'record', 'pairs']);
+  expect(wrapPages(withPairs, true).map((page) => page.kind)).toEqual(['cover', 'impact', 'record', 'pairs', 'votes']);
 });
