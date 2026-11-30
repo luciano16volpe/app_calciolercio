@@ -78,8 +78,16 @@ export interface LeagueWrap {
   computedOn: string;
   catalogVersion: number;
   numbers: LeagueNumbers;
+  /** Sezioni di questa stagione: circa un terzo, a rotazione tra le stagioni. */
+  sections: WrapSection[];
+  /** Premi mostrati: quelli delle sezioni della stagione più quelli della cerimonia. */
   awards: WrapAward[];
+  /** Tutti i premi calcolati (anche quelli non mostrati in questa stagione). */
+  allAwards: WrapAward[];
+  /** Record mostrati (vuoto se la sezione record non è di turno). */
   records: WrapAward[];
+  /** Tutti i record calcolati. */
+  allRecords: WrapAward[];
   cards: WrapPlayerCard[];
   ceremony: string[];
   ceremonyIntro: string;
@@ -171,9 +179,16 @@ export function leagueWrap(data: Dataset, leagueId: string, seasonKey: string, o
     const pe = pairEntries(ctx);
     for (const def of PAIR_DEFS) { const a = evaluate(def, pe[def.id] ?? []); if (a) built.awards.push(a); }
   }
-  const records = buildRecords(ctx, nameOf, seedBase, built.awards);
+  const allRecords = buildRecords(ctx, nameOf, seedBase, built.awards);
+  // Ogni stagione mostra un terzo delle sezioni e della cerimonia, a rotazione: in tre stagioni escono tutte.
+  const available = WRAP_SECTIONS.filter((s) => s === 'records' ? allRecords.length > 0 : built.awards.some((a) => a.section === s));
+  const sections = rotate(available, season.ord, Math.max(1, Math.round(available.length / 3)));
+  const ceremony = [...CEREMONY_CORE, ...rotate(CEREMONY_ROTATING.filter((id) => built.awards.some((a) => a.id === id)), season.ord, 3)]
+    .filter((id) => built.awards.some((a) => a.id === id));
+  const awards = built.awards.filter((a) => sections.includes(a.section) || ceremony.includes(a.id));
+  const records = sections.includes('records') ? allRecords : [];
   const awardsByKey = new Map<string, string[]>();
-  for (const a of built.awards) for (const w of a.winners) for (const k of w.keys) awardsByKey.set(k, [...(awardsByKey.get(k) ?? []), a.id]);
+  for (const a of awards) for (const w of a.winners) for (const k of w.keys) awardsByKey.set(k, [...(awardsByKey.get(k) ?? []), a.id]);
   const cards = lines.map((line): WrapPlayerCard => {
     const n = nums.get(line.key)!;
     const won = awardsByKey.get(line.key) ?? [];
@@ -185,8 +200,7 @@ export function leagueWrap(data: Dataset, leagueId: string, seasonKey: string, o
   });
   return {
     leagueId, season, status: seasonStatus(season, today), computedOn: today, catalogVersion: T.catalogVersion,
-    numbers: leagueNumbers(ctx, seedBase), awards: built.awards, records, cards, hasPairs,
-    ceremony: CEREMONY.filter((id) => built.awards.some((a) => a.id === id)),
+    numbers: leagueNumbers(ctx, seedBase, season.ord), sections, awards, allAwards: built.awards, records, allRecords, cards, hasPairs, ceremony,
     ceremonyIntro: pickCopy(WRAP_COPY.CEREMONY_OPEN, `${seedBase}|CEREMONY`, null),
   };
 }
@@ -302,12 +316,25 @@ function mentionFor(line: PlayerLine, n: PlayerNumbers, rankings: Map<string, Ar
   return { id, title: MENTION_TITLES[id]!, description: pickCopy(WRAP_COPY[id], `${seed}|${id}`, null) };
 }
 
-/** Riconoscimenti principali della cerimonia: riferimenti ai premi già calcolati. */
-export const CEREMONY = ['GOLD_BALL', 'SILVER_BALL', 'BRONZE_BALL', 'GOLD_BIN', 'SILVER_BIN', 'BRONZE_BIN', 'GOLDEN_BOOT', 'ASSIST_KING',
-  'PROPHET', 'DEFEATED_GLADIATOR', 'PHOENIX', 'DECLINE', 'SWISS_WATCH', 'ROLLER_COASTER', 'WALKING_DISASTER', 'NASA', 'INFILTRATOR',
-  'LEAGUE_GHOST', 'LOYAL', 'GOLDEN_PAIR'];
+/** Ordine delle sezioni tematiche del racconto. */
+export const WRAP_SECTIONS: WrapSection[] = ['goals', 'assist', 'votes', 'trend', 'horrors', 'results', 'presence', 'pairs', 'records'];
 
-function leagueNumbers(ctx: WrapContext, seedBase: string): LeagueNumbers {
+/** Cerimonia: quattro premi sempre presenti, più tre a rotazione tra gli altri. */
+export const CEREMONY_CORE = ['GOLD_BALL', 'GOLD_BIN', 'GOLDEN_BOOT', 'ASSIST_KING'];
+export const CEREMONY_ROTATING = ['SILVER_BALL', 'BRONZE_BALL', 'SILVER_BIN', 'BRONZE_BIN', 'PROPHET', 'DEFEATED_GLADIATOR', 'PHOENIX', 'DECLINE',
+  'SWISS_WATCH', 'ROLLER_COASTER', 'WALKING_DISASTER', 'NASA', 'INFILTRATOR', 'LEAGUE_GHOST', 'LOYAL', 'GOLDEN_PAIR'];
+/** Tutti i premi che possono comparire nella cerimonia. */
+export const CEREMONY = [...CEREMONY_CORE, ...CEREMONY_ROTATING];
+
+/** `count` elementi consecutivi (circolari) a partire da una posizione che avanza di stagione in stagione. */
+export function rotate<T>(items: T[], seasonOrd: number, count: number): T[] {
+  if (!items.length) return [];
+  const n = Math.min(count, items.length);
+  const start = ((seasonOrd * n) % items.length + items.length) % items.length;
+  return Array.from({ length: n }, (_, i) => items[(start + i) % items.length]!);
+}
+
+function leagueNumbers(ctx: WrapContext, seedBase: string, seasonOrd: number): LeagueNumbers {
   const { matches, lines } = ctx;
   const all = lines.flatMap((l) => l.apps);
   const sum = (pick: (a: Appearance) => number | null) => all.reduce((s, a) => s + (pick(a) ?? 0), 0);
@@ -331,8 +358,8 @@ function leagueNumbers(ctx: WrapContext, seedBase: string): LeagueNumbers {
     mostGoals: extreme(goalsOf, 1), fewestGoals: extreme(goalsOf, -1),
     biggestMargin: extreme((m) => Math.abs(m.scoreA - m.scoreB), 1),
     mostNegative: maxNeg > 0 ? negByMatch.filter((x) => x.events === maxNeg) : [],
-    intro: (['INTRO_MATCHES', 'INTRO_GOALS', 'INTRO_METE', 'INTRO_PLAYERS'] as const)
-      .filter((id) => id !== 'INTRO_METE' || mete > 1)
+    // Una sola frase d'apertura, diversa di stagione in stagione.
+    intro: rotate((['INTRO_MATCHES', 'INTRO_GOALS', 'INTRO_METE', 'INTRO_PLAYERS'] as const).filter((id) => id !== 'INTRO_METE' || mete > 1), seasonOrd, 1)
       .map((id) => pickCopy(WRAP_COPY[id], `${seedBase}|${id}`, null, vars)).filter(Boolean),
   };
 }

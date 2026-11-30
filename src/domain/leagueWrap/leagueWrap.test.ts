@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Dataset, Match, Rating } from '../types';
 import { AWARD_DEFS, PAIR_DEFS } from './awards';
-import { CEREMONY, leagueWrap, MENTION_TITLES, pickCopy, WRAP_COPY, type LeagueWrap } from './index';
+import { CEREMONY, CEREMONY_CORE, leagueWrap, rotate, WRAP_SECTIONS, MENTION_TITLES, pickCopy, WRAP_COPY, type LeagueWrap } from './index';
 import { regressionSlope } from './model';
 
 const SEASON = '2026-AUT';
@@ -25,7 +25,7 @@ function dataset(games: Game[], extraPlayers: string[] = []): Dataset {
 const day = (n: number) => `2026-09-${String(n + 1).padStart(2, '0')}`;
 const build = (games: Game[], roster?: string[], extra: string[] = []) =>
   leagueWrap(dataset(games, extra), 'lega-1', SEASON, { rosterIds: roster, today: '2026-12-31' })!;
-const award = (w: LeagueWrap, id: string) => w.awards.find((a) => a.id === id) ?? w.records.find((a) => a.id === id);
+const award = (w: LeagueWrap, id: string) => w.allAwards.find((a) => a.id === id) ?? w.allRecords.find((a) => a.id === id);
 const winners = (w: LeagueWrap, id: string) => award(w, id)?.winners.flatMap((x) => x.keys) ?? [];
 
 /** Stagione tipo: 6 partite con titolari fissi, un occasionale e un ospite. */
@@ -185,6 +185,25 @@ describe('LEGA WRAPPED', () => {
     const other = leagueWrap(data, 'lega-2', SEASON, { today: '2026-12-31' })!;
     expect(other.awards.map((a) => a.winners)).toEqual(one!.awards.map((a) => a.winners));
     expect(one!.awards.every((a) => a.description.length > 0)).toBe(true);
+  });
+
+  test('ogni stagione mostra un terzo delle sezioni, diverse tra stagioni consecutive, tutte in tre stagioni', () => {
+    const keys = ['2026-EST', '2026-AUT', '2026-INV'];
+    const months = ['2026-07-', '2026-10-', '2026-12-'];
+    const games: Game[] = keys.flatMap((_k, s) => season().map((g, i) => ({ ...g, date: `${months[s]}0${i + 1}` })));
+    const data = dataset(games);
+    const wraps = keys.map((k) => leagueWrap(data, 'lega-1', k, { today: '2027-06-01' })!);
+    for (const w of wraps) {
+      expect(w.sections.length).toBeLessThanOrEqual(Math.ceil(WRAP_SECTIONS.length / 3));
+      expect(w.awards.length).toBeLessThan(w.allAwards.length / 2);
+      expect(w.awards.every((a) => w.sections.includes(a.section) || w.ceremony.includes(a.id))).toBe(true);
+      expect(w.ceremony.length).toBeLessThanOrEqual(CEREMONY_CORE.length + 3);
+      for (const card of w.cards) expect(card.awards.length > 0 || card.mention !== null, card.key).toBe(true);
+    }
+    expect(wraps[0]!.sections).not.toEqual(wraps[1]!.sections);
+    expect(wraps[1]!.sections).not.toEqual(wraps[2]!.sections);
+    expect(rotate(['a', 'b', 'c', 'd', 'e', 'f'], 0, 2)).toEqual(['a', 'b']);
+    expect([0, 1, 2].flatMap((o) => rotate(['a', 'b', 'c', 'd', 'e', 'f'], o, 2)).sort()).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
   });
 
   test('isolamento delle stagioni: le partite di un\'altra stagione non entrano', () => {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import { photoUrl, type LeagueData } from '../../data/queries';
 import { initials } from '../../domain/format';
-import { CEREMONY, type LeagueWrap, type WrapAward, type WrapPlayerCard } from '../../domain/leagueWrap';
+import { type LeagueWrap, type WrapAward, type WrapPlayerCard } from '../../domain/leagueWrap';
 import type { WrapSection } from '../../domain/leagueWrap/awards';
 import { wrapTheme } from '../../domain/wrapTheme';
 
@@ -12,9 +12,7 @@ const OUTCOME = { W: 'VITTORIA', L: 'SCONFITTA', D: 'PAREGGIO' } as const;
 
 type Page =
   | { kind: 'cover'; label: string }
-  | { kind: 'numbers'; label: string }
   | { kind: 'section'; label: string; kicker: string; heading: string; section: WrapSection }
-  | { kind: 'cards'; label: string }
   | { kind: 'ceremony'; label: string };
 
 const SECTIONS: Array<{ section: WrapSection; label: string; kicker: string; heading: string }> = [
@@ -77,12 +75,10 @@ export function LeagueWrapDialog({ wrap, data, onClose }: { wrap: LeagueWrap; da
   const [index, setIndex] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const pages = useMemo<Page[]>(() => [
-    { kind: 'cover', label: 'Copertina' },
-    { kind: 'numbers', label: 'La stagione in numeri' },
-    ...SECTIONS.filter((s) => (s.section === 'records' ? wrap.records : wrap.awards.filter((a) => a.section === s.section)).length > 0)
-      .map((s) => ({ kind: 'section' as const, ...s })),
-    { kind: 'cards', label: 'Tutti i giocatori' },
-    { kind: 'ceremony', label: 'Cerimonia finale' },
+    { kind: 'cover', label: 'La stagione in numeri' },
+    // Solo le sezioni di turno in questa stagione (circa un terzo, a rotazione).
+    ...SECTIONS.filter((s) => wrap.sections.includes(s.section)).map((s) => ({ kind: 'section' as const, ...s })),
+    { kind: 'ceremony', label: 'Cerimonia e giocatori' },
   ], [wrap]);
   const active = Math.min(chapter, pages.length - 1);
   const page = pages[active]!;
@@ -105,7 +101,7 @@ export function LeagueWrapDialog({ wrap, data, onClose }: { wrap: LeagueWrap; da
   };
   const num = wrap.numbers;
   const awardsOf = (section: WrapSection) => section === 'records' ? wrap.records : wrap.awards.filter((a) => a.section === section);
-  const ceremony = CEREMONY.flatMap((id) => wrap.awards.filter((a) => a.id === id));
+  const ceremony = wrap.ceremony.flatMap((id) => wrap.awards.filter((a) => a.id === id));
   return <div className="player-wrap-overlay" role="dialog" aria-modal="true" aria-label={`Lega Wrapped ${wrap.season.label}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div className={`player-wrap-panel player-wrap-${wrapTheme(wrap.season.start)} league-wrap-panel`}>
       <div className="player-wrap-topbar">
@@ -125,31 +121,24 @@ export function LeagueWrapDialog({ wrap, data, onClose }: { wrap: LeagueWrap; da
         {page.kind === 'cover' ? <div className="league-wrap-cover">
           <span className="player-wrap-kicker">{data.league.name.toUpperCase()}</span>
           <h2>Lega<br />Wrapped.</h2>
-          <p>{wrap.season.label} · {num.matches} partite · {num.players} giocatori</p>
-          {wrap.status !== 'chiusa' ? <p className="player-wrap-provisional">Wrapped provvisorio: aggiornato al {shortDate(wrap.computedOn)}. La stagione {wrap.status === 'in corso' ? 'non è ancora finita' : 'è in chiusura'}.</p> : null}
-        </div> : null}
-        {page.kind === 'numbers' ? <div className="league-wrap-section">
-          <span className="player-wrap-kicker">LA STAGIONE IN NUMERI</span><h2>I numeri<br />della lega.</h2>
+          <p>{wrap.season.label} · {num.players} giocatori</p>
           <div className="league-wrap-tiles">
-            {([['PARTITE', num.matches], ['GOL', num.goals], ['ASSIST', num.assist], ['METE', num.mete], ['AUTOGOL', num.autogol], ['RIGORI SBAGLIATI', num.rigori],
-              ['GOL A PARTITA', decimal(num.goalsPerMatch)], ['MEDIA VOTO', decimal(num.voteAverage)]] as const)
+            {([['PARTITE', num.matches], ['GOL', num.goals], ['ASSIST', num.assist], ['MEDIA VOTO', decimal(num.voteAverage)]] as const)
               .map(([label, value]) => <div key={label}><b>{value}</b><small>{label}</small></div>)}
           </div>
           {num.intro.map((line) => <p key={line} className="league-wrap-line">{line}</p>)}
-          <div className="league-wrap-facts">
-            {num.mostGoals[0] ? <p><small>PIÙ GOL</small> {num.mostGoals.map((m) => `${m.scoreA}-${m.scoreB} il ${shortDate(m.date)}`).join(', ')}</p> : null}
-            {num.fewestGoals[0] ? <p><small>MENO GOL</small> {num.fewestGoals.map((m) => `${m.scoreA}-${m.scoreB} il ${shortDate(m.date)}`).join(', ')}</p> : null}
-            {num.biggestMargin[0] ? <p><small>DIFFERENZA RETI</small> {num.biggestMargin.map((m) => `${m.scoreA}-${m.scoreB} il ${shortDate(m.date)}`).join(', ')}</p> : null}
-            {num.mostNegative[0] ? <p><small>PIÙ ERRORI</small> {num.mostNegative.map((x) => `${x.events} il ${shortDate(x.match.date)}`).join(', ')}</p> : null}
-          </div>
-          <small className="league-wrap-note">Gol dai risultati ufficiali; gol individuali nelle pagelle: {num.individualGoals}.</small>
+          {num.biggestMargin[0] ? <p className="league-wrap-facts"><small>LA GOLEADA</small> {num.biggestMargin.map((m) => `${m.scoreA}-${m.scoreB} il ${shortDate(m.date)}`).join(', ')}</p> : null}
+          {wrap.status !== 'chiusa' ? <p className="player-wrap-provisional">Wrapped provvisorio: aggiornato al {shortDate(wrap.computedOn)}. La stagione {wrap.status === 'in corso' ? 'non è ancora finita' : 'è in chiusura'}.</p> : null}
         </div> : null}
         {page.kind === 'section' ? <div className="league-wrap-section">
           <span className="player-wrap-kicker">{page.kicker}</span><h2>{page.heading}</h2>
           <div className="league-wrap-list">{awardsOf(page.section).map((a) => <AwardCard key={a.id} award={a} />)}</div>
         </div> : null}
-        {page.kind === 'cards' ? <div className="league-wrap-section">
-          <span className="player-wrap-kicker">TUTTI I GIOCATORI</span><h2>Nessuno<br />escluso.</h2>
+        {page.kind === 'ceremony' ? <div className="league-wrap-section">
+          <span className="player-wrap-kicker">CERIMONIA FINALE</span><h2>E il premio<br />va a…</h2>
+          {wrap.ceremonyIntro ? <p className="league-wrap-line">{wrap.ceremonyIntro}</p> : null}
+          <div className="league-wrap-ceremony">{ceremony.map((a) => <div key={a.id}><small>{a.title.toUpperCase()}</small><strong>{a.winners.map((w) => w.names.join(' & ')).join(', ')}</strong><b>{a.winners[0]?.valueLabel}</b></div>)}</div>
+          <span className="player-wrap-kicker">NESSUNO ESCLUSO</span>
           <div className="league-wrap-people">{wrap.cards.map((card) => {
             const photo = card.id ? photoUrl(data.photos[card.id]) : null;
             const label = card.mention?.title ?? wrap.awards.find((a) => a.id === card.awards[0])?.title ?? '';
@@ -159,11 +148,6 @@ export function LeagueWrapDialog({ wrap, data, onClose }: { wrap: LeagueWrap; da
               <b>{decimal(card.numbers.MV)}</b>
             </button>;
           })}</div>
-        </div> : null}
-        {page.kind === 'ceremony' ? <div className="league-wrap-section">
-          <span className="player-wrap-kicker">CERIMONIA FINALE</span><h2>E il premio<br />va a…</h2>
-          {wrap.ceremonyIntro ? <p className="league-wrap-line">{wrap.ceremonyIntro}</p> : null}
-          <div className="league-wrap-ceremony">{ceremony.map((a) => <div key={a.id}><small>{a.title.toUpperCase()}</small><strong>{a.winners.map((w) => w.names.join(' & ')).join(', ')}</strong><b>{a.winners[0]?.valueLabel}</b></div>)}</div>
         </div> : null}
         {sheet ? <PlayerSheet card={sheet} data={data} wrap={wrap} onClose={() => setSheet(null)} /> : null}
       </main>
