@@ -377,7 +377,7 @@ test('l’admin riapre il voto: medie ritirate, nessuna scadenza, chiusura quand
   const state = async () => (await db.query<{ s: Record<string, unknown> }>('select community_vote_state($1::uuid) as s', [match])).rows[0]!.s;
   expect((await state()).can_reopen).toBe(true);
   await db.query('select reopen_community_voting($1::uuid)', [match]);
-  let s = await state();
+  const s = await state();
   expect(s).toMatchObject({ is_open: true, finalized: false, open_until: null, can_close: true, can_reopen: false, reopened: true });
   await db.exec('reset role');
   expect((await db.query('select rating from match_players where match_id=$1 and player_id=$2', [match, players[1]])).rows[0]).toEqual({ rating: null });
