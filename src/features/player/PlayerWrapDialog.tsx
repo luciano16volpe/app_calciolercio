@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { useImageTools } from '../../app/ImageViewer';
 import { drawPlayerWrap } from '../../canvas/playerWrap';
 import { loadImage } from '../../canvas/images';
-import { usePlayerWrapTexts, usePlayerWrapVotes } from '../../data/playerWrapVotes';
+import { usePlayerWrapTexts } from '../../data/playerWrapVotes';
 import { photoUrl, type LeagueData } from '../../data/queries';
 import { formatDate, initials } from '../../domain/format';
 import { wrapVoteSummary, type PlayerWrap } from '../../domain/playerWrap';
@@ -13,11 +13,10 @@ import { wrapTheme } from '../../domain/wrapTheme';
 const outcomeLabel = { W: 'VITTORIA', D: 'PAREGGIO', L: 'SCONFITTA' } as const;
 const decimal = (n: number | null | undefined, digits = 2) => n == null ? '—' : n.toFixed(digits).replace('.', ',');
 
-export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap, textVersion, onClose }: { leagueId: string; playerId: string; name: string; photo: string | null; photos: LeagueData['photos']; wrap: PlayerWrap | null; textVersion?: string; onClose: () => void }) {
+export function PlayerWrapDialog({ playerId, name, photo, photos, wrap, textVersion, onClose }: { playerId: string; name: string; photo: string | null; photos: LeagueData['photos']; wrap: PlayerWrap | null; textVersion?: string; onClose: () => void }) {
   const { showImage } = useImageTools();
   const [chapter, setChapter] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const voteInsights = usePlayerWrapVotes(leagueId, playerId, wrap?.start, wrap?.end);
   const texts = usePlayerWrapTexts(playerId, wrap?.timeline.map((match) => match.matchId) ?? [], textVersion);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopImmediatePropagation(); onClose(); } };
@@ -26,7 +25,7 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
   }, [onClose]);
   const create = () => {
     if (!wrap) return;
-    const canvas = loadImage(photo).then((image) => drawPlayerWrap(name, wrap, image, voteInsights.data));
+    const canvas = loadImage(photo).then((image) => drawPlayerWrap(name, wrap, image));
     showImage(`Wrap ${wrap.season} · ${name}`, canvas, `wrap_${wrap.season.replace(/\s+/g, '_')}_${name.replace(/\s+/g, '_')}.png`,
       `Il Wrap di ${name} · ${wrap.season}`);
   };
@@ -53,11 +52,10 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
   const communityText = texts.data?.community;
   const communityMatch = wrap?.timeline.find((match) => match.matchId === communityText?.matchId);
   const historicalText = texts.data?.historical;
-  // Un solo riquadro: la fonte con più dati nella stagione (a parità: votanti, poi storiche, poi voti dati).
+  // Un solo riquadro: la fonte con più pagelle nella stagione. A parità prevalgono i votanti.
   const visibleDetail = [
     { key: 'community', count: communityText ? texts.data?.communityCount ?? 1 : 0 },
     { key: 'historical', count: historicalText ? texts.data?.historicalCount ?? 1 : 0 },
-    { key: 'bias', count: voteInsights.data?.favored || voteInsights.data?.penalized ? voteInsights.data.rated_matches : 0 },
   ].filter((detail) => detail.count > 0).sort((a, b) => b.count - a.count)[0];
   return <div className="player-wrap-overlay" role="dialog" aria-modal="true" aria-label={`Wrap di ${name}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <div className={`player-wrap-panel player-wrap-${wrap ? wrapTheme(wrap.start) : 'winter'}`}>
@@ -92,11 +90,6 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
               {historicalText.title ? <strong>{historicalText.title}</strong> : null}
               {historicalText.description ? <p>{historicalText.description}</p> : null}
             </div></div> : null}
-            {visibleDetail?.key === 'bias' && voteInsights.data ? <div className="player-wrap-impact-bias">
-              <small>COME HAI VOTATO GLI ALTRI</small>
-              {voteInsights.data.favored ? <div><span>Più premiato</span><strong>{voteInsights.data.favored.name}</strong><b>{voteInsights.data.favored.percent}% · {voteInsights.data.favored.votes} voti</b></div> : null}
-              {voteInsights.data.penalized ? <div><span>Più penalizzato</span><strong>{voteInsights.data.penalized.name}</strong><b>{voteInsights.data.penalized.percent}% · {voteInsights.data.penalized.votes} voti</b></div> : null}
-            </div> : null}
           </div> : null}
           {page?.kind === 'record' ? <div className="player-wrap-numbers-story player-wrap-record-story">
             <span className="player-wrap-kicker">I TUOI RISULTATI</span><h2>Partita dopo<br />partita.</h2>

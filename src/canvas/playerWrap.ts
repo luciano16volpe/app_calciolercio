@@ -1,5 +1,4 @@
 import { initials } from '../domain/format';
-import type { WrapVoteInsights } from '../data/playerWrapVotes';
 import { wrapVoteSummary, type PlayerWrap } from '../domain/playerWrap';
 import { wrapStory } from '../domain/wrapStory';
 import { wrapPalette, wrapTheme, type WrapTheme } from '../domain/wrapTheme';
@@ -114,8 +113,8 @@ function hexAlpha(hex: string, alpha: number) {
 }
 
 /** Poster verticale del Wrap: copertina, numero protagonista e palmarès essenziale. */
-export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageElement | null, voteInsights?: WrapVoteInsights | null): HTMLCanvasElement {
-  const W = 720, H = 1660;
+export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageElement | null): HTMLCanvasElement {
+  const W = 720, H = 1530;
   const { canvas, ctx } = newCanvas(W, H);
   const font = SHARE_FONT;
   const story = wrapStory(wrap);
@@ -257,7 +256,7 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
     ctx.stroke();
     ctx.globalAlpha = 1;
   };
-  section('PAGELLE UFFICIALI E VOTI ESPRESSI', 925);
+  section('PAGELLE UFFICIALI', 925);
   const votes = wrapVoteSummary(stats);
   const voteMetrics = [
     { label: 'PAGELLE', value: String(votes.count) },
@@ -275,31 +274,7 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
     ctx.font = font('900 22px');
     ctx.fillText(value, x, 992);
   });
-  const biases = [
-    voteInsights?.favored ? { label: 'PIÙ PREMIATO DA TE', value: voteInsights.favored } : null,
-    voteInsights?.penalized ? { label: 'PIÙ PENALIZZATO DA TE', value: voteInsights.penalized } : null,
-  ].filter((item): item is { label: string; value: NonNullable<WrapVoteInsights['favored']> } => item !== null);
-  if (biases.length) biases.forEach(({ label, value }, index) => {
-    const y = 1012 + index * 57;
-    card(55, y, 610, 50);
-    ctx.fillStyle = muted;
-    ctx.font = font('700 12px');
-    ctx.fillText(label, 70, y + 17);
-    ctx.fillStyle = ink;
-    ctx.font = font('800 18px');
-    ctx.fillText(fitText(ctx, value.name, 365), 70, y + 40);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = gold;
-    ctx.fillText(`${value.percent}% · ${value.votes} voti`, 648, y + 38);
-    ctx.textAlign = 'left';
-  });
-  else {
-    ctx.fillStyle = muted;
-    ctx.font = font('600 16px');
-    ctx.fillText(votes.count ? 'Nessuna preferenza di voto calcolabile.' : 'Nessun voto ufficiale disponibile per questa stagione.', 55, 1045);
-  }
-
-  section('LE TUE COPPIE', 1160);
+  section('LE TUE COPPIE', 1030);
   const pairs = [
     { label: 'COMPAGNO D’ORO', pair: wrap.pairs.friend, result: 'w' as const, unit: 'vittorie' },
     { label: 'COMPAGNO MALEDETTO', pair: wrap.pairs.cursed, result: 'l' as const, unit: 'sconfitte' },
@@ -308,7 +283,7 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
   ].filter((item) => item.pair);
   if (pairs.length) pairs.forEach(({ label, pair, result, unit }, index) => {
     if (!pair) return;
-    const x = 55 + index % 2 * 309, y = 1180 + Math.floor(index / 2) * 88;
+    const x = 55 + index % 2 * 309, y = 1050 + Math.floor(index / 2) * 88;
     card(x, y, 300, 78);
     ctx.fillStyle = muted;
     ctx.font = font('700 11px');
@@ -323,13 +298,13 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
   else {
     ctx.fillStyle = muted;
     ctx.font = font('600 16px');
-    ctx.fillText('Le coppie richiedono almeno 3 partite insieme.', 55, 1217);
+    ctx.fillText('Le coppie richiedono almeno 3 partite insieme.', 55, 1087);
   }
 
-  section('IL TUO PALMARÈS', 1390);
+  section('IL TUO PALMARÈS', 1260);
   const awards = wrap.awards.slice(0, 3);
   if (awards.length) awards.forEach((award, index) => {
-    const y = 1410 + index * 53;
+    const y = 1280 + index * 53;
     card(55, y, 610, 45);
     ctx.fillStyle = award.shame ? '#fb8ea0' : ink;
     ctx.font = font('800 18px');
@@ -343,12 +318,12 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
   else {
     ctx.fillStyle = muted;
     ctx.font = font('600 18px');
-    ctx.fillText('Ogni stagione scrive una nuova storia.', 55, 1450);
+    ctx.fillText('Ogni stagione scrive una nuova storia.', 55, 1320);
   }
   if (wrap.awards.length > 3) {
     ctx.fillStyle = muted;
     ctx.font = font('600 14px');
-    ctx.fillText(`+ ${wrap.awards.length - 3} altri premi nel Wrap`, 55, 1585);
+    ctx.fillText(`+ ${wrap.awards.length - 3} altri premi nel Wrap`, 55, 1455);
   }
   ctx.textAlign = 'right';
   ctx.fillStyle = muted;

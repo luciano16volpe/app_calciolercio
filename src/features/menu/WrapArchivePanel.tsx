@@ -93,7 +93,7 @@ export function WrapArchivePanel({ data, onClose }: { data: LeagueData; onClose:
         </div>
       </Sheet>
     </div>
-    {personal && player ? <PlayerWrapDialog key={personal.start} leagueId={data.league.id} playerId={player.id}
+    {personal && player ? <PlayerWrapDialog key={personal.start} playerId={player.id}
       name={player.name} photo={photoUrl(data.photos[player.id])} photos={data.photos}
       wrap={personal} textVersion={data.textVersion} onClose={closeSeason} /> : null}
     {league ? <LeagueWrapDialog key={league.season.key} wrap={league} data={data} onClose={closeSeason} /> : null}

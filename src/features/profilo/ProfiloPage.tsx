@@ -59,7 +59,7 @@ function SeasonWrapBanner({ data, player }: { data: LeagueData; player: { id: st
       <span className="profile-wrap-banner-copy"><strong>Il tuo Wrap {season.label}</strong><small>La tua stagione, partita dopo partita</small></span>
       <span className="profile-wrap-banner-arrow" aria-hidden="true">Apri ›</span>
     </button>
-    {open ? <PlayerWrapDialog leagueId={data.league.id} playerId={player.id} name={player.name}
+    {open ? <PlayerWrapDialog playerId={player.id} name={player.name}
       photo={photoUrl(data.photos[player.id])} photos={data.photos} wrap={wrap} textVersion={data.textVersion} onClose={() => setOpen(false)} /> : null}
   </>;
 }
