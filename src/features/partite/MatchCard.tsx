@@ -125,11 +125,12 @@ export function BalanceBody({ b }: { b: MatchBalance }) {
 }
 
 // ── pagelle di un giocatore ────────────────────────────────────────────────
-function PgtView({ tit, desc, editorRating }: { tit: string; desc: string; editorRating: string }) {
+function PgtView({ tit, desc, editorRating, source }: { tit: string; desc: string; editorRating: string; source?: string }) {
   const [open, setOpen] = useState(false);
   if (!tit && !desc && !editorRating) return null;
   return (
     <div className={`pgt-view${open ? ' open' : ''}`} onClick={() => setOpen((o) => !o)}>
+      {source ? <small className="pgt-source">{source}</small> : null}
       {tit ? <div className="pgt-title">«{tit}»</div> : null}
       {editorRating ? <div className="pgt-editor-rating">Voto dell’editore: {editorRating} · goliardico</div> : null}
       {desc ? <div className="pgt-desc" dangerouslySetInnerHTML={{ __html: waHTML(desc) }} /> : null}
@@ -270,7 +271,8 @@ function MatchOverview({ m, ratings }: { m: Match; ratings: Rating[] }) {
               {stats.some(([value]) => (number(value) ?? 0) > 0) ? <div className="match-overview-stats">
                 {stats.map(([value, icon, label]) => (number(value) ?? 0) > 0 ? <span key={label} title={label}>{icon} {value}</span> : null)}
               </div> : null}
-              <PgtView tit={title} desc={desc} editorRating="" />
+              <PgtView tit={String(rating?.communityTitle ?? '')} desc={String(rating?.communityDescription ?? '')} editorRating="" source="Votanti" />
+              <PgtView tit={title} desc={desc} editorRating="" source="Redazione" />
             </div>;
           })}
         </div>;

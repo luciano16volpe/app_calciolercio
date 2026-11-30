@@ -103,6 +103,8 @@ export interface PagellaItem {
   v: number;
   tit: string;
   desc: string;
+  communityTitle: string;
+  communityDescription: string;
   g: number;
   a: number;
 }
@@ -122,6 +124,8 @@ export function playerPagelleList(data: Dataset, p: Pick<Player, 'id' | 'name'>)
           hasText: r.hasText,
           tit: String(r.titolo || '').trim(),
           desc: String(r.notes || '').trim(),
+          communityTitle: String(r.communityTitle || '').trim(),
+          communityDescription: String(r.communityDescription || '').trim(),
           g: parseInt(r.goals as string) || 0,
           a: parseInt(r.assist as string) || 0,
         });

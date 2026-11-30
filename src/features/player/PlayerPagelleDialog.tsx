@@ -46,13 +46,15 @@ export function PlayerPagelleDialog({ data, player, focusId, onClose, onOpenMatc
                   key={x.m.id}
                   ref={focus ? focusRef : undefined}
                   id={`pl-${x.m.id}`}
-                  className={`pl-item${x.hasText || x.tit || x.desc ? '' : ' bare'}${open.has(x.m.id) ? ' open' : ''}${focus ? ' focus' : ''}`}
+                  className={`pl-item${x.hasText || x.tit || x.desc || x.communityTitle ? '' : ' bare'}${open.has(x.m.id) ? ' open' : ''}${focus ? ' focus' : ''}`}
                   onClick={() => toggle(x.m.id)}
                 >
                   <div className="pl-top">
                     <span>{formatDate(x.m.date)}</span>
                     <span className="pl-v" style={{ color: voteColor(x.v) }}>{x.v}</span>
                   </div>
+                  {x.communityTitle ? <div className="pl-tit pl-community">Votanti · «{x.communityTitle}»</div> : null}
+                  {x.communityDescription && open.has(x.m.id) ? <div className="pl-desc pl-community">{x.communityDescription}</div> : null}
                   {!data.textsDeferred && x.tit ? <div className="pl-tit">«{x.tit}»</div> : null}
                   {!data.textsDeferred && x.desc ? <div className="pl-desc" dangerouslySetInnerHTML={{ __html: waHTML(x.desc) }} /> : null}
                   {data.textsDeferred && open.has(x.m.id) ? <PlayerPagellaText data={data} matchId={x.m.id} playerId={player.id} /> : null}

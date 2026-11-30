@@ -504,6 +504,9 @@ export type Database = {
         Row: {
           assist: number
           autogol: number
+          community_description: string | null
+          community_title: string | null
+          community_title_rule: number | null
           descrizione: string | null
           editor_rating: number | null
           goals: number
@@ -519,6 +522,9 @@ export type Database = {
         Insert: {
           assist?: number
           autogol?: number
+          community_description?: string | null
+          community_title?: string | null
+          community_title_rule?: number | null
           descrizione?: string | null
           editor_rating?: number | null
           goals?: number
@@ -534,6 +540,9 @@ export type Database = {
         Update: {
           assist?: number
           autogol?: number
+          community_description?: string | null
+          community_title?: string | null
+          community_title_rule?: number | null
           descrizione?: string | null
           editor_rating?: number | null
           goals?: number
@@ -1040,7 +1049,7 @@ export type Database = {
     }
     Views: {
       match_player_summaries: {
-        Row: Omit<Database['public']['Tables']['match_players']['Row'], 'titolo' | 'descrizione'> & { has_text: boolean };
+        Row: Omit<Database['public']['Tables']['match_players']['Row'], 'titolo' | 'descrizione' | 'community_title_rule'> & { has_text: boolean };
         Relationships: [];
       };
 

@@ -37,6 +37,8 @@ export interface Rating {
   playerId?: string | null;
   rating?: number | string | null;
   editorRating?: number | string | null;
+    communityTitle?: string | null;
+    communityDescription?: string | null;
   goals?: number | string | null;
   assist?: number | string | null;
   autogol?: number | string | null;

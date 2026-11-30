@@ -47,7 +47,7 @@ export function matchListGroups(data: Dataset): MatchGroup[] {
     g.items.push({
       m,
       ratedCount: rs.length,
-      descCount: rs.filter((r) => r.hasText || String(r.notes || '').trim() || String(r.titolo || '').trim()).length,
+      descCount: rs.filter((r) => r.hasText || String(r.notes || '').trim() || String(r.titolo || '').trim() || String(r.communityTitle || '').trim()).length,
       totalPlayers: (m.teamA?.length || 0) + (m.teamB?.length || 0),
     });
   });
@@ -59,7 +59,7 @@ export const lastMatch = (data: Dataset): Match | null => ([...data.matches].sor
 
 /** Almeno una pagella con titolo o descrizione. */
 export const matchHasDesc = (data: Dataset, matchId: string): boolean =>
-  data.ratings.some((r) => r.matchId === matchId && (r.hasText || String(r.notes || '').trim() || String(r.titolo || '').trim()));
+  data.ratings.some((r) => r.matchId === matchId && (r.hasText || String(r.notes || '').trim() || String(r.titolo || '').trim() || String(r.communityTitle || '').trim()));
 
 /**
  * Quanto è «pagellata» una partita: quanti giocatori hanno titolo o descrizione su quanti ne giocano.
@@ -179,6 +179,8 @@ export function pagelleText(data: Dataset, m: Match, editor?: string): string {
           v: !isNaN(v) && v >= 1 ? v : null,
           tit: r && r.titolo ? String(r.titolo).trim() : '',
           desc: r && r.notes ? String(r.notes).trim() : '',
+          communityTitle: r && r.communityTitle ? String(r.communityTitle).trim() : '',
+          communityDescription: r && r.communityDescription ? String(r.communityDescription).trim() : '',
           g: r ? parseInt(r.goals as string) || 0 : 0,
           a: r ? parseInt(r.assist as string) || 0 : 0,
           ag: r ? parseInt(r.autogol as string) || 0 : 0,
@@ -192,6 +194,8 @@ export function pagelleText(data: Dataset, m: Match, editor?: string): string {
       const stats = [p.g ? `⚽${p.g}` : '', p.a ? `🅰️${p.a}` : '', p.ag ? `🙃${p.ag}` : '', p.rs ? `❌${p.rs}` : ''].filter(Boolean).join(' ');
       out.push('', `*${p.name}${p.v != null ? ' ' + fmtV(p.v) : ''}*${p.tit ? ` — _«${p.tit}»_` : ''}${stats ? `  (${stats})` : ''}`);
       if (p.desc) out.push(p.desc);
+      if (p.communityTitle) out.push(`*Votanti · «${p.communityTitle}»*`);
+      if (p.communityDescription) out.push(p.communityDescription);
     });
     return out.join('\n');
   };

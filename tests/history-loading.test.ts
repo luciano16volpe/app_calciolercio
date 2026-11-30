@@ -87,3 +87,15 @@ test('deferred reports remain counted, and merging text preserves numbers and ot
   expect(merged.ratings[0]).toMatchObject({notes:'Full report',titolo:'Title',rating:null,goals:0});
   expect(source.ratings[0]!.notes).toBe(''); expect(merged.ratings[1]).toBe(source.ratings[1]);
 });
+
+test('il racconto dei votanti resta separato dal testo editoriale', () => {
+  const data = dbToDataset({ players: [{ id:'p',name:'Marco',roles:[],stats:[] }],
+    matches: [{ id:'m',date:'2026-10-01',notes:null,score_a:1,score_b:0,pred:null,pred_rank:null }],
+    matchPlayers: [{ match_id:'m',player_id:'p',team:'A',position:0,rating:8,editor_rating:7,
+      goals:1,assist:0,autogol:0,meta:0,rigori_sbagliati:0,
+      community_title:'Il Fenomeno',community_description:'Voto dei votanti: 8.' }] });
+  expect(data.ratings[0]).toMatchObject({ rating:8, editorRating:7,
+    communityTitle:'Il Fenomeno', communityDescription:'Voto dei votanti: 8.' });
+  expect(matchHasDesc(data,'m')).toBe(true);
+  expect(ratingsCoverage(data,data.matches[0]!)).toEqual({ written:0,total:1 });
+});

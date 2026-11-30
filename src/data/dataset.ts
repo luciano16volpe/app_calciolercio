@@ -12,7 +12,7 @@ export interface DbRows {
   matchPlayers: (Pick<
     Tables['match_players']['Row'],
     'match_id' | 'player_id' | 'team' | 'position' | 'rating' | 'goals' | 'assist' | 'autogol' | 'meta' | 'rigori_sbagliati'
-  > & Partial<Pick<Tables['match_players']['Row'], 'titolo' | 'descrizione' | 'editor_rating'>> & { has_text?: boolean }
+  > & Partial<Pick<Tables['match_players']['Row'], 'titolo' | 'descrizione' | 'editor_rating' | 'community_title' | 'community_description'>> & { has_text?: boolean }
   )[];
 }
 
@@ -60,7 +60,7 @@ export function dbToDataset(rows: DbRows): Dataset {
       predRank: m.pred_rank,
     });
     for (const x of list) {
-      const hasData = x.rating != null || x.editor_rating != null || x.goals || x.assist || x.autogol || x.meta || x.rigori_sbagliati || x.titolo || x.descrizione || x.has_text;
+      const hasData = x.rating != null || x.editor_rating != null || x.goals || x.assist || x.autogol || x.meta || x.rigori_sbagliati || x.titolo || x.descrizione || x.has_text || x.community_title;
       if (!hasData) continue;
       ratings.push({
         matchId: m.id,
@@ -68,6 +68,8 @@ export function dbToDataset(rows: DbRows): Dataset {
         playerId: x.player_id,
         rating: x.rating,
         editorRating: x.editor_rating ?? null,
+        communityTitle: x.community_title ?? null,
+        communityDescription: x.community_description ?? null,
         notes: x.descrizione ?? '',
         hasText: x.has_text ?? !!(String(x.titolo ?? '').trim() || String(x.descrizione ?? '').trim()),
         goals: x.goals,

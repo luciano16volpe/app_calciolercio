@@ -16,7 +16,7 @@ export function PlayerWrapVoteTrend({ matches, titles }: { matches: WrapMatch[];
   const x = (index: number) => matches.length === 1 ? (left + right) / 2 : left + index * (right - left) / (matches.length - 1);
   const y = (vote: number) => bottom - (vote - 1) / (maxValue - 1) * (bottom - top);
   const line = (kind: 'vote' | 'editorVote' | 'performance') => matches.flatMap((match, index) => match[kind] === null ? [] : [`${x(index)},${y(match[kind])}`]).join(' ');
-  const title = titles?.[selected.matchId] || selected.title;
+  const editorTitle = titles?.[selected.matchId];
   const selectedIndex = matches.findIndex((match) => match.matchId === selected.matchId);
   return <div className="player-wrap-trend">
     <span className="player-wrap-kicker">LE TUE PAGELLE</span>
@@ -44,7 +44,8 @@ export function PlayerWrapVoteTrend({ matches, titles }: { matches: WrapMatch[];
       <div className="player-wrap-trend-date"><span>{formatDate(selected.date)}</span><b>{resultText[selected.result]}</b></div>
       <div className="player-wrap-trend-scores"><div><strong>{voteText(selected.vote)}</strong><small>VOTANTI</small></div><div><strong>{voteText(selected.performance)}</strong><small>PREST.</small></div><div><strong>{voteText(selected.editorVote)}</strong><small>EDITORE</small></div></div>
       <p>{selected.goals} gol · {selected.assist} assist · {selected.meta} mete</p>
-      {title ? <blockquote>“{title}”</blockquote> : null}
+      {selected.title ? <blockquote>Votanti · “{selected.title}”</blockquote> : null}
+      {editorTitle ? <blockquote>Editore · “{editorTitle}”</blockquote> : null}
     </div>
     <div className="player-wrap-trend-step">Partita {selectedIndex + 1} di {matches.length}</div>
   </div>;

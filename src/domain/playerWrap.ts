@@ -49,7 +49,7 @@ export function playerWrap(data: Dataset, player: Pick<Player, 'id' | 'name'>, a
     return [{ matchId: match.id, date: match.date ?? '', result,
       vote: validVote(rating?.rating), editorVote: validVote(rating?.editorRating), performance: rating ? mvpPerf(rating) : null,
       goals: Number(rating?.goals) || 0, assist: Number(rating?.assist) || 0, meta: Number(rating?.meta) || 0,
-      title: typeof rating?.titolo === 'string' ? rating.titolo.trim() : '' }];
+      title: typeof rating?.communityTitle === 'string' ? rating.communityTitle.trim() : '' }];
   }).sort((a, b) => a.date.localeCompare(b.date) || a.matchId.localeCompare(b.matchId));
   return {
     season: season.label,
