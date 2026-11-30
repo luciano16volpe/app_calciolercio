@@ -10,6 +10,7 @@ import { wrapStory } from '../../domain/wrapStory';
 import { wrapPages } from '../../domain/wrapPages';
 import { wrapTheme } from '../../domain/wrapTheme';
 
+const outcomeLabel = { W: 'VITTORIA', D: 'PAREGGIO', L: 'SCONFITTA' } as const;
 const decimal = (n: number | null | undefined) => n == null ? '—' : n.toFixed(2).replace('.', ',');
 
 export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap, textVersion, onClose }: { leagueId: string; playerId: string; name: string; photo: string | null; photos: LeagueData['photos']; wrap: PlayerWrap | null; textVersion?: string; onClose: () => void }) {
@@ -35,9 +36,10 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
   const stats = wrap?.stats;
   const receivedVotes = (wrap?.timeline ?? []).flatMap((match) => match.vote === null ? [] : [match.vote]);
   const latestVote = [...(wrap?.timeline ?? [])].reverse().find((match) => match.vote !== null);
-  const pagelle = [...(wrap?.timeline ?? [])].reverse().map((match) => texts.data?.[match.matchId]);
-  const communityText = pagelle.find((text) => text && (text.communityTitle || text.communityDescription));
-  const editorText = pagelle.find((text) => text && (text.editorTitle || text.editorDescription));
+  const pagelle = [...(wrap?.timeline ?? [])].reverse().map((match) => ({ text: texts.data?.[match.matchId], result: match.result }));
+  const communityEntry = pagelle.find(({ text }) => text && (text.communityTitle || text.communityDescription));
+  const communityText = communityEntry?.text;
+  const editorText = pagelle.find(({ text }) => text && (text.editorTitle || text.editorDescription))?.text;
   return <div className="player-wrap-overlay" role="dialog" aria-modal="true" aria-label={`Wrap di ${name}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <div className={`player-wrap-panel player-wrap-${wrap ? wrapTheme(wrap.start) : 'winter'}`}>
       <div className="player-wrap-topbar"><span className="player-wrap-brand">CALCIO LERCIO <i /> WRAP</span><button type="button" className="player-wrap-close" aria-label="Chiudi Wrap" onClick={onClose}>✕</button></div>
@@ -55,7 +57,7 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
             <div className="player-wrap-mini-stats"><div><b>{stats?.goals ?? 0}</b><small>GOL</small></div><div><b>{stats?.assist ?? 0}</b><small>ASSIST</small></div><div><b>{stats?.meta ?? 0}</b><small>METE</small></div></div>
             <div className="player-wrap-impact-votes"><div><small>ULTIMO VOTO</small><b>{latestVote?.vote == null ? '—' : latestVote.vote.toFixed(1).replace('.', ',')}</b></div><div><small>MEDIA</small><b>{decimal(stats?.voteAvg)}</b></div><div><small>MIGLIORE</small><b>{receivedVotes.length ? Math.max(...receivedVotes).toFixed(1).replace('.', ',') : '—'}</b></div><span>{receivedVotes.length} pagelle ricevute</span></div>
             {communityText || editorText ? <div className="player-wrap-impact-pagelle">
-              {communityText ? <div><small>VOTANTI</small>{communityText.communityTitle ? <strong>{communityText.communityTitle}</strong> : null}{communityText.communityDescription ? <p>{communityText.communityDescription}</p> : null}</div> : null}
+              {communityText ? <div><small>VOTANTI{communityEntry ? <> · <span className="player-wrap-outcome" data-outcome={communityEntry.result}>{outcomeLabel[communityEntry.result]}</span></> : null}</small>{communityText.communityTitle ? <strong>{communityText.communityTitle}</strong> : null}{communityText.communityDescription ? <p>{communityText.communityDescription}</p> : null}</div> : null}
               {editorText ? <div><small>EDITORE</small>{editorText.editorTitle ? <strong>{editorText.editorTitle}</strong> : null}{editorText.editorDescription ? <p>{editorText.editorDescription}</p> : null}</div> : null}
             </div> : null}
             {voteInsights.data?.favored || voteInsights.data?.penalized ? <div className="player-wrap-impact-bias">

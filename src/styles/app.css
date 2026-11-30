@@ -1174,3 +1174,4 @@ input[type=file]{display:none}
 .bet-entries li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--gray3); font-size: 13px; }
 .bet-entries li span { min-width: 0; overflow-wrap: anywhere; }
 .bet-entries li b { flex: none; text-align: right; }
+.player-wrap-impact-pagelle .player-wrap-outcome{color:var(--wrap-gold);font-weight:900}
