@@ -2,11 +2,10 @@ import { initials } from '../domain/format';
 import type { WrapVoteInsights } from '../data/playerWrapVotes';
 import type { PlayerWrap } from '../domain/playerWrap';
 import { wrapStory } from '../domain/wrapStory';
+import { wrapPalette, wrapTheme } from '../domain/wrapTheme';
 import { fitText, newCanvas, roundRect, SHARE_FONT } from './share';
 
 const ink = '#f8f5ed';
-const gold = '#f4ca67';
-const muted = '#b5bdc9';
 const plainTitle = (title: string) => title.replace(/^[^\p{L}\p{N}]+/u, '');
 
 /** Poster verticale del Wrap: copertina, numero protagonista e palmarès essenziale. */
@@ -19,22 +18,27 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
   const { canvas, ctx } = newCanvas(W, H);
   const font = SHARE_FONT;
   const story = wrapStory(wrap);
+  const palette = wrapPalette[wrapTheme(wrap.start)];
+  const gold = palette.accent;
+  const muted = palette.muted;
   const stats = wrap.stats;
   const gradient = ctx.createLinearGradient(0, 0, W, H);
-  gradient.addColorStop(0, '#162b45');
-  gradient.addColorStop(.52, '#0a1729');
-  gradient.addColorStop(1, '#070d18');
+  gradient.addColorStop(0, palette.background[0]);
+  gradient.addColorStop(.52, palette.background[1]);
+  gradient.addColorStop(1, palette.background[2]);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
 
   // Linee da campo e cerchi concentrici: profondità senza coprire il testo.
   ctx.save();
-  ctx.strokeStyle = 'rgba(244,202,103,.11)';
+  ctx.strokeStyle = gold;
+  ctx.globalAlpha = .16;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(550, 290, 205, 0, Math.PI * 2);
   ctx.arc(550, 290, 245, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.globalAlpha = 1;
   ctx.strokeStyle = 'rgba(255,255,255,.06)';
   ctx.strokeRect(36, 36, W - 72, H - 72);
   ctx.beginPath();
@@ -63,8 +67,8 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.clip();
   const photoBg = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
-  photoBg.addColorStop(0, '#416e94');
-  photoBg.addColorStop(1, '#182f50');
+  photoBg.addColorStop(0, palette.photo[0]);
+  photoBg.addColorStop(1, palette.photo[1]);
   ctx.fillStyle = photoBg;
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
   if (photo) {
@@ -94,9 +98,11 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
   ctx.fillStyle = ink;
   ctx.font = font('900 47px');
   lines.forEach((line, i) => ctx.fillText(fitText(ctx, line, 320), 55, 250 + i * 58));
-  ctx.fillStyle = 'rgba(244,202,103,.22)';
+  ctx.fillStyle = gold;
+  ctx.globalAlpha = .22;
   ctx.font = font('900 115px');
   ctx.fillText(String(stats?.pres ?? 0).padStart(2, '0'), 50, 446);
+  ctx.globalAlpha = 1;
 
   ctx.fillStyle = ink;
   ctx.font = font('900 42px');

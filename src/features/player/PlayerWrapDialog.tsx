@@ -7,6 +7,7 @@ import { initials } from '../../domain/format';
 import type { PlayerWrap } from '../../domain/playerWrap';
 import { wrapStory } from '../../domain/wrapStory';
 import { wrapPages } from '../../domain/wrapPages';
+import { wrapTheme } from '../../domain/wrapTheme';
 import { PlayerWrapVoteTrend } from './PlayerWrapVoteTrend';
 
 const decimal = (n: number | null | undefined) => n == null ? '—' : n.toFixed(2).replace('.', ',');
@@ -33,7 +34,7 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, textVe
   const page = pages[activeChapter];
   const stats = wrap?.stats;
   return <div className="player-wrap-overlay" role="dialog" aria-modal="true" aria-label={`Wrap di ${name}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <div className="player-wrap-panel">
+    <div className={`player-wrap-panel player-wrap-${wrap ? wrapTheme(wrap.start) : 'winter'}`}>
       <div className="player-wrap-topbar"><span className="player-wrap-brand">CALCIO LERCIO <i /> WRAP</span><button type="button" className="player-wrap-close" aria-label="Chiudi Wrap" onClick={onClose}>✕</button></div>
       {!wrap || !story ? <div className="player-wrap-no-season"><span>✦</span><h2>La prossima storia sarà tua.</h2><p>Non c’è ancora una stagione conclusa da raccontare per {name}.</p></div> : <>
         <div className="player-wrap-progress" aria-label={`Pagina ${activeChapter + 1} di ${pages.length}`}>{pages.map((item, index) => <button key={`${item.kind}-${index}`} type="button" className={index <= activeChapter ? 'active' : ''} aria-label={item.label} aria-current={index === activeChapter ? 'step' : undefined} onClick={() => setChapter(index)} />)}</div>
