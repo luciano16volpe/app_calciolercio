@@ -216,3 +216,18 @@ Le decisioni recenti dell'utente prevalgono sulle descrizioni delle fasi inizial
 - I premi vengono calcolati insieme al risultato Bet dopo la conferma delle statistiche; l'admin può confermarle o richiedere il ricalcolo dalla sezione Risultati del Bet, dopo la partita. Eventuali correzioni registrano solo la differenza. Il resoconto personale mostra puntata, esito e premio per scelta; quello della partita evidenzia il pronostico giusto più difficile e il miglior guadagno.
 - La classifica Dollalerci ordina il guadagno netto dalle partite calcolate. Credito iniziale e ricariche settimanali non contano. Le scelte 1-X-2 degli altri membri diventano visibili solo dopo la chiusura della partita.
 - Fasi: 1) conto e ricarica (fatto) · 2) puntate (fatto) · 3) montepremi e classifica per dollalerci (fatto).
+
+## Titoli dei votanti per esito (catalogo v2, dicembre 2026)
+- 100 condizioni × 3 esiti (vittoria, sconfitta, pareggio) = 300 coppie titolo-descrizione in `community_title_outcome_variants`. L'esito è quello della squadra del giocatore nella partita (A = Blu, B = Bianchi), dal risultato ufficiale; senza risultato o senza voto finale nessun titolo.
+- Priorità esplicite per regola; a parità vince l'ID più basso. Mai una variante di un altro esito. Scelta della variante stabile (niente casualità).
+- Correzione del risultato o cambio di squadra dopo la finalizzazione: titolo e descrizione si ricalcolano insieme. I titoli già assegnati prima del catalogo v2 non vengono riscritti.
+
+## LEGA WRAPPED (riepilogo di stagione della lega)
+- Codice: `src/domain/leagueWrap/` (aggregazione `model.ts`, regole `awards.ts`, soglie `thresholds.ts`, motore `index.ts`, testi `copy/`). Schermata: `src/features/leagueWrap/LeagueWrapDialog.tsx`, aperta dal banner «LEGA WRAPPED» del Profilo negli stessi giorni del Wrap personale.
+- Partite valide: della stagione e con risultato ufficiale. Ordine cronologico per data e id. Un voto mancante resta mancante (mai zero); medie e percentuali senza arrotondamenti intermedi.
+- Simboli: P presenze, NV voti validi, MV media dei voti validi, G/A/M/AG/RS totali, W/L/D, WR = W/P, E = partite della stagione da quando il giocatore è nella lega, PR = P/E. NEG = M+AG+RS (solo descrittivo).
+- Deviazione standard di popolazione; metà stagione: primi e ultimi floor(NV/2) voti (il centrale escluso se dispari); regressione sull'indice della presenza con voto. Una presenza senza voto interrompe le serie di voti.
+- Soglie in `thresholds.ts`: 5 presenze e 5 voti per medie/percentuali; podi della media anche con voti in almeno il 30% delle partite giocabili; 5 voti variabilità, 6 trend, 2 differenze consecutive; serie ≥ 2; coppie ≥ 5 partite; vittorie/sconfitte ≥ 3 voti per gruppo (Martire) o ≥ 5 (Profeta, Gladiatore); variazioni minime 0,5 tra metà, 1 punto tra partite, pendenza 0,1.
+- Parità: ranking competitivo (1, 1, 3), tutti gli ex aequo vincono. Premi di conteggio solo se l'evento è avvenuto almeno una volta (tranne quelli basati sullo zero: Vergine del Gol, Tirchio, Infallibile, Fantasma).
+- Podi della media: una sola classifica reale. Con pochi candidati, chi è sul podio dei migliori non riceve un Bidone. Se il «Bidone» ha comunque la sufficienza, testo non denigratorio.
+- Ogni giocatore del perimetro ha una scheda; chi non vince premi riceve una menzione (la più specifica, in ordine fisso). Testi: almeno 5 varianti, massimo 20 parole, scelta stabile per lega + stagione + premio + vincitori + versione del catalogo. Premi di partita usano l'esito di quella partita; Scarpa d'Oro, Assistman e podi usano il bilancio stagionale del vincitore.

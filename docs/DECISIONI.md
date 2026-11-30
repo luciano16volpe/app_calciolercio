@@ -243,3 +243,11 @@ Funzioni Premium e dove si applicano i permessi (sempre nel database, il colore 
 - Verde: «Da completare» (sezione Redazione) e «Partite senza pagelle» nel menu, la schermata Partite senza pagelle, «✏️ Edit» dell'ultima partita, «📝 Scrivi le pagelle», «Non scrivere le pagelle», Gazzetta (carica, sostituisci, versione bloccata per admin senza Premium) e «Importa da WhatsApp».
 - Resta viola il pulsante ✏️ che apre la modifica completa della partita (solo admin). Controllo in `tests/staff-outline.test.ts`.
 
+
+## LEGA WRAPPED (dicembre 2026)
+- **Calcolo sul telefono, niente tabelle nuove.** Il riepilogo è calcolato dai dati della lega già caricati (e già filtrati dalle RLS): nessuna migrazione, nessun salvataggio. Stessi dati → stesso riepilogo e stessi testi. A stagione in corso o in chiusura è «Wrapped provvisorio» con la data di calcolo; non esiste uno snapshot congelato separato dall'Albo.
+- **Appartenenza alla lega = dalla prima presenza in lega.** Le date di iscrizione salvate risalgono all'importazione dei dati e non sono affidabili: le partite prima della prima presenza non sono assenze. Il Fantasma della Lega è chi è in Rosa, ha già giocato nella lega prima della fine della stagione e non ha presenze nella stagione.
+- **Nomi:** «Il Bipolare Calcistico» si chiama «Il Doppio Volto». Il Figliol Prodigo è il racconto del Desaparecido, non un secondo premio.
+- **Non calcolati:** premio per i badge (i badge non hanno data), percentuali di realizzazione (non esistono i tiri totali), condivisione del riepilogo come immagine (per ora non c'è). Le coppie appaiono solo con formazioni salvate.
+- **Fedelissimo:** serve almeno 5 partite giocabili, altrimenti un 1 su 1 batterebbe un 8 su 8.
+- **Grafica:** stesso stile olografico per stagione del Wrap personale (scelta B, 30 novembre 2026).

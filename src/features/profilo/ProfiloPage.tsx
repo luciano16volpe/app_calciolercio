@@ -26,8 +26,27 @@ import { seasonOf } from '../../domain/seasons';
 import { playerWrap, wrapBannerSeason } from '../../domain/playerWrap';
 import { wrapTheme } from '../../domain/wrapTheme';
 import { PlayerWrapDialog } from '../player/PlayerWrapDialog';
+import { leagueWrap } from '../../domain/leagueWrap';
+import { LeagueWrapDialog } from '../leagueWrap/LeagueWrapDialog';
 
 const TEAM_NAME = { A: '🔵 Blu', B: '⚪ Bianchi' } as const;
+
+/** Punto di accesso al LEGA WRAPPED: negli stessi giorni del Wrap personale (fine stagione). */
+function LeagueWrapBanner({ data }: { data: LeagueData }) {
+  const [open, setOpen] = useState(false);
+  const season = wrapBannerSeason();
+  const wrap = useMemo(() => season ? leagueWrap(data.dataset, data.league.id, season.key, { rosterIds: data.rosterIds }) : null,
+    [data.dataset, data.league.id, data.rosterIds, season?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!season || !wrap?.numbers.matches) return null;
+  return <>
+    <button type="button" className={`profile-wrap-banner player-wrap-${wrapTheme(season.start)}`} onClick={() => setOpen(true)}>
+      <span className="profile-wrap-banner-mark" aria-hidden="true">LW</span>
+      <span className="profile-wrap-banner-copy"><strong>LEGA WRAPPED {season.label}</strong><small>Premi, record e sfottò di tutta la lega</small></span>
+      <span className="profile-wrap-banner-arrow" aria-hidden="true">Apri ›</span>
+    </button>
+    {open ? <LeagueWrapDialog wrap={wrap} data={data} onClose={() => setOpen(false)} /> : null}
+  </>;
+}
 
 function SeasonWrapBanner({ data, player }: { data: LeagueData; player: { id: string; name: string } }) {
   const [open, setOpen] = useState(false);
@@ -201,6 +220,7 @@ export function ProfiloPage({ data, active, act }: { data: LeagueData; active: b
       {last && me ? <LastMatchCard data={data} m={last.m} act={act} title="🏆 La mia ultima partita" id="my-last-match" mine={{ id: me.id, name: me.name }} active={active} /> : null}
 
       {me && inRoster ? <SeasonWrapBanner data={data} player={me} /> : null}
+      <LeagueWrapBanner data={data} />
 
       <AdBanner placement="profilo-feed" />
 
