@@ -32,7 +32,7 @@ export function combosFormations(ld: LeagueData, scores: number[], c: Combo, now
 }
 
 /** Formazioni di una partita salvata (i valori sono quelli di oggi dei giocatori ancora in rosa). */
-export function matchFormations(ld: LeagueData, m: Match): HTMLCanvasElement {
+export async function matchFormations(ld: LeagueData, m: Match): Promise<HTMLCanvasElement> {
   const players = ld.dataset.players;
   const scores = balanceScores(ld.dataset, ld.weights, true);
   const rosterIdx = (pl: { id: string | null; name: string }) => {
@@ -55,11 +55,12 @@ export function matchFormations(ld: LeagueData, m: Match): HTMLCanvasElement {
     return v.length ? v.reduce((s, p) => s + (p.score as number), 0) / v.length : null;
   };
   const sA = avg(tA), sB = avg(tB);
-  return drawFormations({ tA, tB, sA, sB, modA: '', modB: '', diff: sA != null && sB != null ? Math.abs(sA - sB) : null, subtitle: ['Formazioni del ' + formatDate(m.date), whenWhere(m)].filter(Boolean).join(' · ') });
+  const pitch = await matchPitch(ld, m);
+  return drawFormations({ tA, tB, sA, sB, modA: '', modB: '', diff: sA != null && sB != null ? Math.abs(sA - sB) : null, subtitle: ['Formazioni del ' + formatDate(m.date), whenWhere(m)].filter(Boolean).join(' · ') }, pitch);
 }
 
-/** Disegna nel riepilogo il campo con le squadre effettive e le foto principali incorporate. */
-export async function matchSummary(ld: LeagueData, m: Match): Promise<HTMLCanvasElement> {
+/** Prepara il campo della partita con le foto principali dei giocatori. */
+async function matchPitch(ld: LeagueData, m: Match): Promise<HTMLImageElement> {
   const players = ld.dataset.players;
   const entries = [...normalizeTeam(m.teamA), ...normalizeTeam(m.teamB)];
   const photos = new Map(await Promise.all(entries.map(async (entry) => {
@@ -75,12 +76,17 @@ export async function matchSummary(ld: LeagueData, m: Match): Promise<HTMLCanvas
   const svg = pitchSvg(side(m.teamA), side(m.teamB));
   const [, , width, height] = svg.viewBox.split(' ').map(Number);
   const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${svg.viewBox}">${svg.inner}</svg>`;
-  const pitch = await new Promise<HTMLImageElement>((resolve, reject) => {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.onload = () => image.naturalWidth ? resolve(image) : reject(new Error('Campo non disponibile'));
     image.onerror = () => reject(new Error('Impossibile preparare il campo'));
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
   });
+}
+
+/** Disegna nel riepilogo il campo con le squadre effettive e le foto principali incorporate. */
+export async function matchSummary(ld: LeagueData, m: Match): Promise<HTMLCanvasElement> {
+  const pitch = await matchPitch(ld, m);
   return drawSummary(summaryInput(ld.dataset, m, ld.editors?.[m.id]), pitch);
 }
 

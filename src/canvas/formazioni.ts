@@ -19,10 +19,13 @@ export interface FormationsInput {
   subtitle: string;
 }
 
-export function drawFormations(o: FormationsInput): HTMLCanvasElement {
+export function drawFormations(o: FormationsInput, pitch?: HTMLImageElement): HTMLCanvasElement {
   const W = 900, padX = 50, colGap = 40, headerH = 190, rowH = 58, footH = 70;
+  const pitchW = W - 2 * padX;
+  const pitchH = pitch ? Math.round(pitchW * pitch.naturalHeight / pitch.naturalWidth) : 0;
+  const rowsY = headerH + (pitch ? pitchH + 18 : 0);
   const bodyRows = Math.max(o.tA.length, o.tB.length);
-  const H = headerH + bodyRows * rowH + (o.diff != null ? footH : 20) + 30;
+  const H = rowsY + bodyRows * rowH + (o.diff != null ? footH : 20) + 30;
   const { canvas, ctx } = newShareCanvas(W, H);
   drawShareHeader(ctx, W, o.subtitle);
 
@@ -31,8 +34,16 @@ export function drawFormations(o: FormationsInput): HTMLCanvasElement {
   drawTeamBlock(ctx, xA, 110, colW, 58, true, (o.modA ? o.modA + '  ·  ' : '') + avgTxt(o.sA));
   drawTeamBlock(ctx, xB, 110, colW, 58, false, (o.modB ? o.modB + '  ·  ' : '') + avgTxt(o.sB));
 
+  if (pitch) {
+    ctx.save();
+    roundRect(ctx, padX, headerH, pitchW, pitchH, 14);
+    ctx.clip();
+    ctx.drawImage(pitch, padX, headerH, pitchW, pitchH);
+    ctx.restore();
+  }
+
   const drawRows = (x: number, team: FormationPlayer[], accent: string) => {
-    let y = headerH - 8;
+    let y = rowsY - 8;
     team.forEach((p) => {
       ctx.fillStyle = SHARE_C.CARD;
       roundRect(ctx, x, y, colW, rowH - 8, 10);
