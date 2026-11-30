@@ -8,30 +8,54 @@ import { fitText, newCanvas, roundRect, SHARE_FONT } from './share';
 const ink = '#f8f5ed';
 const plainTitle = (title: string) => title.replace(/^[^\p{L}\p{N}]+/u, '');
 
-function seasonArtwork(ctx: CanvasRenderingContext2D, theme: WrapTheme, accent: string, height: number) {
+function seasonArtwork(ctx: CanvasRenderingContext2D, theme: WrapTheme, accent: string) {
   ctx.save();
   ctx.strokeStyle = accent;
   ctx.fillStyle = accent;
   ctx.lineWidth = 2;
   if (theme === 'winter') {
-    for (let x = -height; x < 1000; x += 64) {
-      ctx.globalAlpha = .055;
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + height, height); ctx.stroke();
+    for (const [x, y, radius] of [[640, 185, 104], [45, 870, 70], [655, 1450, 76]] as const) {
+      ctx.save(); ctx.translate(x, y); ctx.globalAlpha = .33;
+      ctx.beginPath(); ctx.arc(0, 0, radius * .65, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const angle = i * Math.PI / 3;
+        ctx.save(); ctx.rotate(angle);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(radius, 0);
+        ctx.moveTo(radius * .7, 0); ctx.lineTo(radius * .55, -radius * .14);
+        ctx.moveTo(radius * .7, 0); ctx.lineTo(radius * .55, radius * .14);
+        ctx.stroke(); ctx.restore();
+      }
+      ctx.restore();
     }
   } else if (theme === 'spring') {
-    for (const [x, y, radius] of [[635, 230, 250], [35, 1060, 180], [650, 1390, 130]] as const) {
-      ctx.globalAlpha = .075;
-      for (let i = 0; i < 4; i++) {
-        ctx.beginPath(); ctx.ellipse(x, y, radius, radius * .3, i * Math.PI / 4, 0, Math.PI * 2); ctx.stroke();
+    for (const [x, y, radius] of [[640, 170, 80], [25, 940, 62], [660, 1450, 68]] as const) {
+      ctx.save(); ctx.translate(x, y); ctx.globalAlpha = .32;
+      for (let i = 0; i < 5; i++) {
+        ctx.save(); ctx.rotate(i * Math.PI * 2 / 5);
+        ctx.beginPath(); ctx.ellipse(0, -radius * .6, radius * .25, radius * .47, 0, 0, Math.PI * 2);
+        ctx.stroke(); ctx.restore();
       }
+      ctx.beginPath(); ctx.arc(0, 0, radius * .13, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
   } else if (theme === 'summer') {
-    ctx.translate(690, 75);
+    ctx.save(); ctx.translate(690, 75);
+    ctx.globalAlpha = .28;
+    ctx.beginPath(); ctx.arc(0, 0, 118, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 82, 0, Math.PI * 2); ctx.stroke();
     for (let i = 0; i < 24; i++) {
       const angle = i * Math.PI / 12;
-      ctx.globalAlpha = i % 2 ? .045 : .09;
-      ctx.beginPath(); ctx.moveTo(Math.cos(angle) * 125, Math.sin(angle) * 125);
-      ctx.lineTo(Math.cos(angle) * 920, Math.sin(angle) * 920); ctx.stroke();
+      ctx.globalAlpha = i % 2 ? .11 : .2;
+      ctx.beginPath(); ctx.moveTo(Math.cos(angle) * 140, Math.sin(angle) * 140);
+      ctx.lineTo(Math.cos(angle) * 290, Math.sin(angle) * 290); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.globalAlpha = .24;
+    for (const y of [1140, 1172, 1204, 1510, 1542]) {
+      ctx.beginPath(); ctx.moveTo(-20, y);
+      ctx.bezierCurveTo(150, y - 54, 220, y + 54, 390, y);
+      ctx.bezierCurveTo(525, y - 42, 600, y + 42, 740, y);
+      ctx.stroke();
     }
   } else {
     for (const [x, y, scale, angle] of [[625, 165, 1.8, -.4], [40, 555, 1.15, 2.5], [670, 1030, 1.5, 1.8], [45, 1410, 1.35, -.9], [575, 1540, .95, -2.2]] as const) {
@@ -76,7 +100,7 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
   gradient.addColorStop(1, palette.background[2]);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
-  seasonArtwork(ctx, theme, gold, H);
+  seasonArtwork(ctx, theme, gold);
 
   // Linee da campo e cerchi concentrici: profondità senza coprire il testo.
   ctx.save();
