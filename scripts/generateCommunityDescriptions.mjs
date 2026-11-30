@@ -217,7 +217,7 @@ const quote = (value) => `'${value.replaceAll("'", "''")}'`;
 const rows = rules.flatMap((rule, index) => [rule.first, rule.second].map((title, variant) =>
   `  (${rule.id},${quote(title)},${quote(descriptions[index * 2 + variant])})`));
 const sql = `-- Descrizioni statiche dei 200 titoli dei votanti; si possono aggiungere alternative senza cambiare il motore.
-create table public.community_title_descriptions (
+create table if not exists public.community_title_descriptions (
   rule_id integer not null,
   title text not null,
   description text not null check (btrim(description) <> ''),
@@ -228,17 +228,18 @@ alter table public.community_title_descriptions enable row level security;
 revoke all on public.community_title_descriptions from public,anon,authenticated;
 
 insert into public.community_title_descriptions(rule_id,title,description) values
-${rows.join(',\n')};
+${rows.join(',\n')}
+on conflict (rule_id,title,description) do nothing;
 
 do $$ begin
-  if (select count(*) from public.community_title_descriptions) <> 200
+  if (select count(*) from public.community_title_descriptions) < 200
     or exists (select 1 from public.community_title_variants v where not exists (
       select 1 from public.community_title_descriptions d where d.rule_id=v.rule_id and d.title=v.title)) then
     raise exception 'Catalogo delle descrizioni incompleto';
   end if;
 end $$;
 
-create function public.sync_community_title_description()
+create or replace function public.sync_community_title_description()
 returns trigger language plpgsql security definer set search_path=public as $$
 declare chosen text;
 begin
@@ -253,11 +254,16 @@ begin
   return new;
 end $$;
 revoke all on function public.sync_community_title_description() from public,anon,authenticated;
+drop trigger if exists sync_community_title_description on public.match_players;
 create trigger sync_community_title_description
 before update of community_title on public.match_players
 for each row execute function public.sync_community_title_description();
 
 -- Sostituisce i testi generici dei titoli già assegnati nelle partite passate.
-update public.match_players set community_title=community_title where community_title is not null;
+update public.match_players mp set community_title=mp.community_title
+where mp.community_title is not null and not exists (
+  select 1 from public.community_title_descriptions d
+  where d.rule_id=mp.community_title_rule and d.title=mp.community_title
+    and d.description=mp.community_description);
 `;
 writeFileSync(new URL('../supabase/migrations/20270120000000_descrizioni_titoli_votanti.sql', import.meta.url), sql, 'utf8');

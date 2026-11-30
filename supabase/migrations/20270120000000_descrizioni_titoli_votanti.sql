@@ -1,5 +1,5 @@
 -- Descrizioni statiche dei 200 titoli dei votanti; si possono aggiungere alternative senza cambiare il motore.
-create table public.community_title_descriptions (
+create table if not exists public.community_title_descriptions (
   rule_id integer not null,
   title text not null,
   description text not null check (btrim(description) <> ''),
@@ -209,17 +209,18 @@ insert into public.community_title_descriptions(rule_id,title,description) value
   (99,'Il Nuovo Re','Dopo cinque partite mediocri, conquista improvvisamente una pagella degna del trono.'),
   (99,'L’Ascesa al Trono','Sovverte completamente il proprio rendimento recente e firma una prestazione da sovrano.'),
   (100,'La Leggenda del Calcetto','Conferma un rendimento storico straordinario con un''altra prestazione destinata a essere ricordata.'),
-  (100,'Il Pallone d’Oro','Una carriera amatoriale di altissimo livello impreziosita da un''altra pagella semplicemente eccezionale.');
+  (100,'Il Pallone d’Oro','Una carriera amatoriale di altissimo livello impreziosita da un''altra pagella semplicemente eccezionale.')
+on conflict (rule_id,title,description) do nothing;
 
 do $$ begin
-  if (select count(*) from public.community_title_descriptions) <> 200
+  if (select count(*) from public.community_title_descriptions) < 200
     or exists (select 1 from public.community_title_variants v where not exists (
       select 1 from public.community_title_descriptions d where d.rule_id=v.rule_id and d.title=v.title)) then
     raise exception 'Catalogo delle descrizioni incompleto';
   end if;
 end $$;
 
-create function public.sync_community_title_description()
+create or replace function public.sync_community_title_description()
 returns trigger language plpgsql security definer set search_path=public as $$
 declare chosen text;
 begin
@@ -234,9 +235,14 @@ begin
   return new;
 end $$;
 revoke all on function public.sync_community_title_description() from public,anon,authenticated;
+drop trigger if exists sync_community_title_description on public.match_players;
 create trigger sync_community_title_description
 before update of community_title on public.match_players
 for each row execute function public.sync_community_title_description();
 
 -- Sostituisce i testi generici dei titoli già assegnati nelle partite passate.
-update public.match_players set community_title=community_title where community_title is not null;
+update public.match_players mp set community_title=mp.community_title
+where mp.community_title is not null and not exists (
+  select 1 from public.community_title_descriptions d
+  where d.rule_id=mp.community_title_rule and d.title=mp.community_title
+    and d.description=mp.community_description);

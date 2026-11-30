@@ -24,7 +24,13 @@ try {
   await db.query('insert into community_vote_settings values($1,now())', [historical]);
   await db.query('insert into community_votes values($1,$2,$3,$4)', [historical, player, voter, 7.5]);
   await db.exec(readFileSync(new URL('../supabase/migrations/20270119000000_titoli_pagelle_votanti.sql', import.meta.url), 'utf8'));
-  await db.exec(readFileSync(new URL('../supabase/migrations/20270120000000_descrizioni_titoli_votanti.sql', import.meta.url), 'utf8'));
+  const descriptionMigration = readFileSync(new URL('../supabase/migrations/20270120000000_descrizioni_titoli_votanti.sql', import.meta.url), 'utf8');
+  // Riproduce il caso in cui la tabella esiste già ma il resto della migrazione non è stato completato.
+  await db.exec(`create table community_title_descriptions (
+    rule_id integer not null,title text not null,description text not null,
+    primary key(rule_id,title,description),
+    foreign key(rule_id,title) references community_title_variants(rule_id,title) on delete cascade)`);
+  await db.exec(descriptionMigration);
   const backfill = await db.query('select community_title from match_players where match_id=$1', [historical]);
   if (!backfill.rows[0].community_title) throw new Error('I voti già conclusi non hanno ricevuto un titolo');
   const descriptions = await db.query('select count(*) as total from community_title_descriptions');
@@ -34,6 +40,10 @@ try {
     where mp.match_id=$1`, [historical]);
   if (historicalDescription.rows[0].community_description !== historicalDescription.rows[0].description)
     throw new Error('La descrizione precedente non è stata aggiornata');
+  await db.exec(descriptionMigration);
+  const repeatedMigration = await db.query('select community_description from match_players where match_id=$1', [historical]);
+  if (repeatedMigration.rows[0].community_description !== historicalDescription.rows[0].description)
+    throw new Error('Rieseguire la migrazione ha cambiato una pagella già completa');
   const counts = await db.query('select (select count(*) from community_title_rules) rules,(select count(*) from community_title_variants) titles');
   if (Number(counts.rows[0].rules) !== 100 || Number(counts.rows[0].titles) !== 200) throw new Error('Catalogo incompleto');
   const predicates = await db.query('select id,predicate from community_title_rules order by id');
