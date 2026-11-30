@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { playerWrap } from './playerWrap';
+import { playerWrap, wrapBannerSeason } from './playerWrap';
 import type { Dataset } from './types';
 
 const players = [
@@ -43,4 +43,20 @@ test('il Wrap conserva i premi dell’Albo dopo un cambio nome', () => {
   const renamedData = { ...data, players: [renamed, players[1]!] };
   const albo = [{ stagione: 'Estate 26', chiave: '2026-EST', dal: '2026-06-01', al: '2026-08-31', stato: 'chiusa', premio: 'goleador', titolo: 'Goleador', giocatore: 'Alice', valore: '3 gol' }];
   expect(playerWrap(renamedData, renamed, albo, '2026-10-01', ['Alice'])?.awards.some((award) => award.title.includes('Goleador'))).toBe(true);
+});
+
+test('il banner autunnale è disponibile nei cinque giorni prima e dopo la fine', () => {
+  expect(wrapBannerSeason('2026-11-24')).toBeNull();
+  expect(wrapBannerSeason('2026-11-25')?.label).toBe('Autunno 26');
+  expect(wrapBannerSeason('2026-11-27')?.label).toBe('Autunno 26');
+  expect(wrapBannerSeason('2026-12-05')?.label).toBe('Autunno 26');
+  expect(wrapBannerSeason('2026-12-06')).toBeNull();
+});
+
+test('il banner può aprire il Wrap della stagione in corso con partite giocate', () => {
+  const autumn = { ...data, matches: [...data.matches.slice(0, -1), { ...data.matches.at(-1)!, scoreA: 2, scoreB: 1 }] };
+  const wrap = playerWrap(autumn, players[0]!, [], '2026-11-27', [], '2026-AUT');
+  expect(wrap?.season).toBe('Autunno 26');
+  expect(wrap?.status).toBe('in corso');
+  expect(wrap?.timeline).toHaveLength(1);
 });

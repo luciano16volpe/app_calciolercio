@@ -11,7 +11,7 @@ import { setSelectedLeague } from '../../app/league';
 import { useToast } from '../../app/Toast';
 import { MY_PLAYER_KEY, useMyPlayer } from '../../data/claims';
 import { leaveLeague, MY_LEAGUES_KEY, useMyLeagues } from '../../data/leagues';
-import { LEAGUE_QUERY_KEY, type LeagueData } from '../../data/queries';
+import { LEAGUE_QUERY_KEY, photoUrl, type LeagueData } from '../../data/queries';
 import { formatDate, formatTime } from '../../domain/format';
 import { myLastMatch, myNextMatch, myRecentMatches } from '../../domain/profile';
 import { getPlayerMatchResult, normalizeTeam } from '../../domain/stats';
@@ -23,8 +23,27 @@ import { FormationPollBanner, FormationPollInline } from '../partite/FormationPo
 import { PlayerCard } from '../player/PlayerCard';
 import { useAdvancedEnabled, useAdvancedStats } from '../../data/advancedPredictions';
 import { seasonOf } from '../../domain/seasons';
+import { playerWrap, wrapBannerSeason } from '../../domain/playerWrap';
+import { wrapTheme } from '../../domain/wrapTheme';
+import { PlayerWrapDialog } from '../player/PlayerWrapDialog';
 
 const TEAM_NAME = { A: '🔵 Blu', B: '⚪ Bianchi' } as const;
+
+function SeasonWrapBanner({ data, player }: { data: LeagueData; player: { id: string; name: string } }) {
+  const [open, setOpen] = useState(false);
+  const season = wrapBannerSeason();
+  const wrap = season ? playerWrap(data.dataset, player, data.albo, undefined, data.aliases?.[player.id], season.key) : null;
+  if (!season || !wrap?.timeline.length) return null;
+  return <>
+    <button type="button" className={`profile-wrap-banner player-wrap-${wrapTheme(season.start)}`} onClick={() => setOpen(true)}>
+      <span className="profile-wrap-banner-mark" aria-hidden="true">CL</span>
+      <span className="profile-wrap-banner-copy"><strong>Il tuo Wrap {season.label}</strong><small>La tua stagione, partita dopo partita</small></span>
+      <span className="profile-wrap-banner-arrow" aria-hidden="true">Apri ›</span>
+    </button>
+    {open ? <PlayerWrapDialog leagueId={data.league.id} playerId={player.id} name={player.name}
+      photo={photoUrl(data.photos[player.id])} wrap={wrap} textVersion={data.textVersion} onClose={() => setOpen(false)} /> : null}
+  </>;
+}
 
 /** «giovedì 5 novembre» da aaaa-mm-gg (in italiano, con l'iniziale maiuscola). */
 function dayName(date: unknown): string {
@@ -180,6 +199,8 @@ export function ProfiloPage({ data, active, act }: { data: LeagueData; active: b
       {next && me ? <NextMatch data={data} m={next.m} team={next.team} myId={me.id} onOpenPoll={act.openFormationPoll} onOpen={act.openMatch} /> : null}
 
       {last && me ? <LastMatchCard data={data} m={last.m} act={act} title="🏆 La mia ultima partita" id="my-last-match" mine={{ id: me.id, name: me.name }} active={active} /> : null}
+
+      {me && inRoster ? <SeasonWrapBanner data={data} player={me} /> : null}
 
       <AdBanner placement="profilo-feed" />
 

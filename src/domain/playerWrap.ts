@@ -3,7 +3,7 @@ import { hasScore } from './matches';
 import { playerPairs, type PairMate } from './pairs';
 import { todayRome } from './profile';
 import { getPlayerMatchResult, mvpPerf, playerKey, playerSeason, seasonStats, validVote, type PlayerSeason } from './stats';
-import { seasonOf, type SeasonStatus } from './seasons';
+import { previousSeason, seasonOf, type Season, type SeasonStatus } from './seasons';
 import type { Dataset, Player } from './types';
 
 export interface PlayerWrap {
@@ -32,8 +32,20 @@ export interface WrapMatch {
 }
 
 /** Ultima stagione terminata della lega, con numeri delle sole partite giocate e premi dell'Albo. */
-export function playerWrap(data: Dataset, player: Pick<Player, 'id' | 'name'>, albo: AlboRow[] = [], today = todayRome(), aliases: string[] = []): PlayerWrap | null {
-  const season = alboSeasons(data, albo, today).find((item) => item.status !== 'in corso' &&
+/** Stagione del banner: dal quinto giorno prima della fine al quinto giorno dopo. */
+export function wrapBannerSeason(today = todayRome()): Season | null {
+  const current = seasonOf(today);
+  if (!current) return null;
+  const day = (end: string, offset: number) => {
+    const date = new Date(`${end}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  };
+  return [current, previousSeason(current)].find((season) => season && today >= day(season.end, -5) && today <= day(season.end, 5)) ?? null;
+}
+
+export function playerWrap(data: Dataset, player: Pick<Player, 'id' | 'name'>, albo: AlboRow[] = [], today = todayRome(), aliases: string[] = [], previewSeasonKey?: string): PlayerWrap | null {
+  const season = alboSeasons(data, albo, today).find((item) => (previewSeasonKey ? item.key === previewSeasonKey : item.status !== 'in corso') &&
     data.matches.some((match) => seasonOf(match.date)?.key === item.key && hasScore(match)));
   if (!season) return null;
   const names = new Set([playerKey(data.players, player.id, player.name).name, ...aliases]);

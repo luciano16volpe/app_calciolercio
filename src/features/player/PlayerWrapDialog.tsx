@@ -76,7 +76,7 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, textVe
             <span className="player-wrap-kicker">I TUOI RICONOSCIMENTI</span><h2>Quello che<br />resta.</h2>
             {page.items.length ? page.items.map((award) => <div className={`player-wrap-feature-award${award.shame ? ' player-wrap-feature-award-shame' : ''}`} key={award.title}>
               <span>PREMIO DI STAGIONE</span><strong>{award.title}</strong><p>{award.description}</p><b>{award.value}</b></div>) : <div className="player-wrap-feature-award player-wrap-feature-award-empty"><span>IL TUO MOMENTO</span><strong>{stats?.pres ? 'Sempre in campo.' : 'Il prossimo capitolo ti aspetta.'}</strong><p>{stats?.pres ? `${stats.pres} ${stats.pres === 1 ? 'partita giocata' : 'partite giocate'} in questa stagione.` : 'Ogni stagione è una nuova occasione.'}</p></div>}
-            {wrap.status === 'in chiusura' ? <p className="player-wrap-provisional">La stagione è in chiusura: i premi possono ancora cambiare.</p> : null}
+            {wrap.status !== 'chiusa' ? <p className="player-wrap-provisional">{wrap.status === 'in corso' ? 'La stagione non è ancora finita: numeri e premi possono cambiare.' : 'La stagione è in chiusura: i premi possono ancora cambiare.'}</p> : null}
           </div> : null}
           {page?.kind === 'feats' ? <div className="player-wrap-honours player-wrap-feats-page"><span className="player-wrap-kicker">LE TUE IMPRESE</span><h2>Momenti da<br />ricordare.</h2>
             {page.items.map((feat) => <div className="player-wrap-feat-card" key={feat.title}><strong>{feat.title}</strong><span>×{feat.count}</span><small>{feat.description}</small></div>)}
