@@ -35,17 +35,22 @@ export function usePlayerWrapVotes(leagueId: string, playerId: string, start: st
 }
 
 /** I titoli delle pagelle sono caricati a parte rispetto ai numeri della lega. */
-export function usePlayerWrapTitles(playerId: string, matchIds: string[], textVersion?: string) {
+export interface WrapPagellaText { communityTitle: string; communityDescription: string; editorTitle: string; editorDescription: string }
+
+export function usePlayerWrapTexts(playerId: string, matchIds: string[], textVersion?: string) {
   const { user } = useAuth();
   const ids = matchIds.join(',');
   return useQuery({
-    queryKey: ['player-wrap-titles', user?.id, playerId, textVersion, ids],
+    queryKey: ['player-wrap-texts', user?.id, playerId, textVersion, ids],
     enabled: !!user && !!playerId && matchIds.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase.from('match_players')
-        .select('match_id, titolo').eq('player_id', playerId).in('match_id', matchIds);
+        .select('match_id, community_title, community_description, titolo, descrizione').eq('player_id', playerId).in('match_id', matchIds);
       if (error) throw error;
-      return Object.fromEntries((data ?? []).map((row) => [row.match_id, row.titolo?.trim() ?? ''])) as Record<string, string>;
+      return Object.fromEntries((data ?? []).map((row) => [row.match_id, {
+        communityTitle: row.community_title?.trim() ?? '', communityDescription: row.community_description?.trim() ?? '',
+        editorTitle: row.titolo?.trim() ?? '', editorDescription: row.descrizione?.trim() ?? '',
+      }])) as Record<string, WrapPagellaText>;
     },
     staleTime: 5 * 60_000,
     retry: false,

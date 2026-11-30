@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 import { useImageTools } from '../../app/ImageViewer';
 import { drawPlayerWrap } from '../../canvas/playerWrap';
 import { loadImage } from '../../canvas/images';
-import { usePlayerWrapTitles, usePlayerWrapVotes } from '../../data/playerWrapVotes';
+import { usePlayerWrapTexts, usePlayerWrapVotes } from '../../data/playerWrapVotes';
 import { initials } from '../../domain/format';
 import type { PlayerWrap } from '../../domain/playerWrap';
 import { wrapStory } from '../../domain/wrapStory';
 import { wrapPages } from '../../domain/wrapPages';
 import { wrapTheme } from '../../domain/wrapTheme';
-import { PlayerWrapVoteTrend } from './PlayerWrapVoteTrend';
 
 const decimal = (n: number | null | undefined) => n == null ? '—' : n.toFixed(2).replace('.', ',');
 
@@ -16,7 +15,7 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, textVe
   const { showImage } = useImageTools();
   const [chapter, setChapter] = useState(0);
   const voteInsights = usePlayerWrapVotes(leagueId, playerId, wrap?.start, wrap?.end);
-  const titles = usePlayerWrapTitles(playerId, wrap?.timeline.map((match) => match.matchId) ?? [], textVersion);
+  const texts = usePlayerWrapTexts(playerId, wrap?.timeline.map((match) => match.matchId) ?? [], textVersion);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopImmediatePropagation(); onClose(); } };
     document.addEventListener('keydown', onKey);
@@ -33,6 +32,10 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, textVe
   const activeChapter = Math.min(chapter, pages.length - 1);
   const page = pages[activeChapter];
   const stats = wrap?.stats;
+  const latestVote = [...(wrap?.timeline ?? [])].reverse().find((match) => match.vote !== null);
+  const pagelle = [...(wrap?.timeline ?? [])].reverse().map((match) => texts.data?.[match.matchId]);
+  const communityText = pagelle.find((text) => text && (text.communityTitle || text.communityDescription));
+  const editorText = pagelle.find((text) => text && (text.editorTitle || text.editorDescription));
   return <div className="player-wrap-overlay" role="dialog" aria-modal="true" aria-label={`Wrap di ${name}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <div className={`player-wrap-panel player-wrap-${wrap ? wrapTheme(wrap.start) : 'winter'}`}>
       <div className="player-wrap-topbar"><span className="player-wrap-brand">CALCIO LERCIO <i /> WRAP</span><button type="button" className="player-wrap-close" aria-label="Chiudi Wrap" onClick={onClose}>✕</button></div>
@@ -47,8 +50,12 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, textVe
           {page?.kind === 'impact' ? <div className="player-wrap-numbers-story">
             <span className="player-wrap-kicker">IL TUO IMPATTO</span><h2>Il tuo segno<br />sul campo.</h2>
             <div className="player-wrap-spotlight"><span className="player-wrap-spotlight-value">{story.spotlight.value}</span><div><strong>{story.spotlight.label}</strong><p>{story.spotlight.sentence}</p></div></div>
-            <div className="player-wrap-mini-stats"><div><b>{stats?.goals ?? 0}</b><small>GOL</small></div><div><b>{stats?.assist ?? 0}</b><small>ASSIST</small></div><div><b>{stats?.meta ?? 0}</b><small>METE</small></div><div><b>{decimal(stats?.voteAvg)}</b><small>MEDIA VOTO</small></div></div>
-            <p className="player-wrap-votes">{stats?.votes.length ?? 0} {stats?.votes.length === 1 ? 'pagella' : 'pagelle'} con voto ufficiale</p>
+            <div className="player-wrap-mini-stats"><div><b>{stats?.goals ?? 0}</b><small>GOL</small></div><div><b>{stats?.assist ?? 0}</b><small>ASSIST</small></div><div><b>{stats?.meta ?? 0}</b><small>METE</small></div></div>
+            <div className="player-wrap-impact-votes"><div><small>ULTIMO VOTO</small><b>{latestVote?.vote == null ? '—' : latestVote.vote.toFixed(1).replace('.', ',')}</b></div><div><small>MEDIA STAGIONALE</small><b>{decimal(stats?.voteAvg)}</b></div><span>{stats?.votes.length ?? 0} pagelle</span></div>
+            {communityText || editorText ? <div className="player-wrap-impact-pagelle">
+              {communityText ? <div><small>VOTANTI</small>{communityText.communityTitle ? <strong>{communityText.communityTitle}</strong> : null}{communityText.communityDescription ? <p>{communityText.communityDescription}</p> : null}</div> : null}
+              {editorText ? <div><small>EDITORE</small>{editorText.editorTitle ? <strong>{editorText.editorTitle}</strong> : null}{editorText.editorDescription ? <p>{editorText.editorDescription}</p> : null}</div> : null}
+            </div> : null}
           </div> : null}
           {page?.kind === 'record' ? <div className="player-wrap-numbers-story player-wrap-record-story">
             <span className="player-wrap-kicker">I TUOI RISULTATI</span><h2>Partita dopo<br />partita.</h2>
@@ -71,7 +78,6 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, textVe
             </div>)}
             {!Object.values(wrap.pairs).some(Boolean) ? <p className="player-wrap-connection-empty">Nessuna coppia con almeno 3 partite nella stagione.</p> : null}
           </div> : null}
-          {page?.kind === 'votes' ? <PlayerWrapVoteTrend matches={wrap.timeline} titles={titles.data} /> : null}
           {page?.kind === 'awards' ? <div className="player-wrap-honours">
             <span className="player-wrap-kicker">I TUOI RICONOSCIMENTI</span><h2>Quello che<br />resta.</h2>
             {page.items.length ? page.items.map((award) => <div className={`player-wrap-feature-award${award.shame ? ' player-wrap-feature-award-shame' : ''}`} key={award.title}>
