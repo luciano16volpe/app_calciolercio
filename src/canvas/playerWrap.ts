@@ -226,7 +226,7 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
     ctx.stroke();
     ctx.globalAlpha = 1;
   };
-  section('I TUOI VOTI', 925);
+  section('PAGELLE RICEVUTE E VOTI ESPRESSI', 925);
   const votes = wrap.timeline.map((match) => match.vote).filter((vote): vote is number => vote !== null);
   card(55, 946, 610, 55);
   ctx.fillStyle = muted;

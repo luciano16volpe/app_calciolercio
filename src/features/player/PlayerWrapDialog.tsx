@@ -33,6 +33,7 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
   const activeChapter = Math.min(chapter, pages.length - 1);
   const page = pages[activeChapter];
   const stats = wrap?.stats;
+  const receivedVotes = (wrap?.timeline ?? []).flatMap((match) => match.vote === null ? [] : [match.vote]);
   const latestVote = [...(wrap?.timeline ?? [])].reverse().find((match) => match.vote !== null);
   const pagelle = [...(wrap?.timeline ?? [])].reverse().map((match) => texts.data?.[match.matchId]);
   const communityText = pagelle.find((text) => text && (text.communityTitle || text.communityDescription));
@@ -52,10 +53,15 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
             <span className="player-wrap-kicker">IL TUO IMPATTO</span><h2>Il tuo segno<br />sul campo.</h2>
             <div className="player-wrap-spotlight"><span className="player-wrap-spotlight-value">{story.spotlight.value}</span><div><strong>{story.spotlight.label}</strong><p>{story.spotlight.sentence}</p></div></div>
             <div className="player-wrap-mini-stats"><div><b>{stats?.goals ?? 0}</b><small>GOL</small></div><div><b>{stats?.assist ?? 0}</b><small>ASSIST</small></div><div><b>{stats?.meta ?? 0}</b><small>METE</small></div></div>
-            <div className="player-wrap-impact-votes"><div><small>ULTIMO VOTO</small><b>{latestVote?.vote == null ? '—' : latestVote.vote.toFixed(1).replace('.', ',')}</b></div><div><small>MEDIA STAGIONALE</small><b>{decimal(stats?.voteAvg)}</b></div><span>{stats?.votes.length ?? 0} pagelle</span></div>
+            <div className="player-wrap-impact-votes"><div><small>ULTIMO VOTO</small><b>{latestVote?.vote == null ? '—' : latestVote.vote.toFixed(1).replace('.', ',')}</b></div><div><small>MEDIA</small><b>{decimal(stats?.voteAvg)}</b></div><div><small>MIGLIORE</small><b>{receivedVotes.length ? Math.max(...receivedVotes).toFixed(1).replace('.', ',') : '—'}</b></div><span>{receivedVotes.length} pagelle ricevute</span></div>
             {communityText || editorText ? <div className="player-wrap-impact-pagelle">
               {communityText ? <div><small>VOTANTI</small>{communityText.communityTitle ? <strong>{communityText.communityTitle}</strong> : null}{communityText.communityDescription ? <p>{communityText.communityDescription}</p> : null}</div> : null}
               {editorText ? <div><small>EDITORE</small>{editorText.editorTitle ? <strong>{editorText.editorTitle}</strong> : null}{editorText.editorDescription ? <p>{editorText.editorDescription}</p> : null}</div> : null}
+            </div> : null}
+            {voteInsights.data?.favored || voteInsights.data?.penalized ? <div className="player-wrap-impact-bias">
+              <small>COME HAI VOTATO GLI ALTRI</small>
+              {voteInsights.data.favored ? <div><span>Più premiato</span><strong>{voteInsights.data.favored.name}</strong><b>{voteInsights.data.favored.percent}% · {voteInsights.data.favored.votes} voti</b></div> : null}
+              {voteInsights.data.penalized ? <div><span>Più penalizzato</span><strong>{voteInsights.data.penalized.name}</strong><b>{voteInsights.data.penalized.percent}% · {voteInsights.data.penalized.votes} voti</b></div> : null}
             </div> : null}
           </div> : null}
           {page?.kind === 'record' ? <div className="player-wrap-numbers-story player-wrap-record-story">
