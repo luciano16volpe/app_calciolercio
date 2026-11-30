@@ -2,7 +2,7 @@ import { alboSeasons, AWARDS, FEATS, type AlboRow } from './awards';
 import { hasScore } from './matches';
 import { playerPairs, type PairMate } from './pairs';
 import { todayRome } from './profile';
-import { playerKey, playerSeason, seasonStats, type PlayerSeason } from './stats';
+import { getPlayerMatchResult, mvpPerf, playerKey, playerSeason, seasonStats, validVote, type PlayerSeason } from './stats';
 import { seasonOf, type SeasonStatus } from './seasons';
 import type { Dataset, Player } from './types';
 
@@ -12,9 +12,23 @@ export interface PlayerWrap {
   end: string;
   status: SeasonStatus;
   stats: PlayerSeason | null;
+  timeline: WrapMatch[];
   pairs: { friend: PairMate | null; cursed: PairMate | null; nemesis: PairMate | null; victim: PairMate | null };
   awards: Array<{ title: string; description: string; value: string; shame: boolean }>;
   feats: Array<{ title: string; description: string; count: number }>;
+}
+
+export interface WrapMatch {
+  matchId: string;
+  date: string;
+  result: 'W' | 'D' | 'L';
+  vote: number | null;
+  editorVote: number | null;
+  performance: number | null;
+  goals: number;
+  assist: number;
+  meta: number;
+  title: string;
 }
 
 /** Ultima stagione terminata della lega, con numeri delle sole partite giocate e premi dell'Albo. */
@@ -27,12 +41,23 @@ export function playerWrap(data: Dataset, player: Pick<Player, 'id' | 'name'>, a
   const ids = new Set(matches.map((match) => match.id));
   const completed: Dataset = { ...data, matches, ratings: data.ratings.filter((rating) => ids.has(rating.matchId)) };
   const stats = playerSeason(completed, player, seasonStats(completed));
+  const key = playerKey(data.players, player.id, player.name).key;
+  const timeline = matches.flatMap((match): WrapMatch[] => {
+    const result = getPlayerMatchResult(match, player.id, player.name);
+    if (!result) return [];
+    const rating = completed.ratings.find((row) => row.matchId === match.id && playerKey(data.players, row.playerId, row.player).key === key);
+    return [{ matchId: match.id, date: match.date ?? '', result,
+      vote: validVote(rating?.rating), editorVote: validVote(rating?.editorRating), performance: rating ? mvpPerf(rating) : null,
+      goals: Number(rating?.goals) || 0, assist: Number(rating?.assist) || 0, meta: Number(rating?.meta) || 0,
+      title: typeof rating?.titolo === 'string' ? rating.titolo.trim() : '' }];
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.matchId.localeCompare(b.matchId));
   return {
     season: season.label,
     start: season.start,
     end: season.end,
     status: season.status as SeasonStatus,
     stats,
+    timeline,
     pairs: playerPairs(completed, player),
     awards: season.awards.filter((award) => award.winners.some((winner) => names.has(winner) || winner.split(' & ').some((part) => names.has(part))))
       .map((award) => ({ title: award.t, description: AWARDS.find((def) => def.k === award.k)?.d ?? '', value: award.value, shame: award.shame })),

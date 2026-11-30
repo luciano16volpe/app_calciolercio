@@ -2,24 +2,20 @@ import { useEffect, useState } from 'react';
 import { useImageTools } from '../../app/ImageViewer';
 import { drawPlayerWrap } from '../../canvas/playerWrap';
 import { loadImage } from '../../canvas/images';
-import { usePlayerWrapVotes, type WrapVoteBias } from '../../data/playerWrapVotes';
+import { usePlayerWrapTitles, usePlayerWrapVotes } from '../../data/playerWrapVotes';
 import { initials } from '../../domain/format';
 import type { PlayerWrap } from '../../domain/playerWrap';
 import { wrapStory } from '../../domain/wrapStory';
 import { wrapPages } from '../../domain/wrapPages';
+import { PlayerWrapVoteTrend } from './PlayerWrapVoteTrend';
 
 const decimal = (n: number | null | undefined) => n == null ? '—' : n.toFixed(2).replace('.', ',');
 
-function VoteBias({ title, bias, kind }: { title: string; bias: WrapVoteBias; kind: 'above' | 'below' }) {
-  return <div className={`player-wrap-vote-bias ${kind}`}><span>{title}</span><strong>{bias.name}</strong>
-    <p>Nell’{bias.percent}% delle {bias.votes} partite l’hai votato {kind === 'above' ? 'sopra' : 'sotto'} la media degli altri.</p>
-    <small>{bias.delta > 0 ? '+' : ''}{decimal(bias.delta)} punti in media rispetto agli altri votanti</small></div>;
-}
-
-export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, onClose }: { leagueId: string; playerId: string; name: string; photo: string | null; wrap: PlayerWrap | null; onClose: () => void }) {
+export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, textVersion, onClose }: { leagueId: string; playerId: string; name: string; photo: string | null; wrap: PlayerWrap | null; textVersion?: string; onClose: () => void }) {
   const { showImage } = useImageTools();
   const [chapter, setChapter] = useState(0);
   const voteInsights = usePlayerWrapVotes(leagueId, playerId, wrap?.start, wrap?.end);
+  const titles = usePlayerWrapTitles(playerId, wrap?.timeline.map((match) => match.matchId) ?? [], textVersion);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopImmediatePropagation(); onClose(); } };
     document.addEventListener('keydown', onKey);
@@ -32,7 +28,7 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, onClos
       `Il Wrap di ${name} · ${wrap.season}`);
   };
   const story = wrap ? wrapStory(wrap) : null;
-  const pages = wrap ? wrapPages(wrap, !!(voteInsights.data?.favored || voteInsights.data?.penalized)) : [];
+  const pages = wrap ? wrapPages(wrap) : [];
   const activeChapter = Math.min(chapter, pages.length - 1);
   const page = pages[activeChapter];
   const stats = wrap?.stats;
@@ -74,14 +70,7 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, onClos
             </div>)}
             {!Object.values(wrap.pairs).some(Boolean) ? <p className="player-wrap-connection-empty">Nessuna coppia con almeno 3 partite nella stagione.</p> : null}
           </div> : null}
-          {page?.kind === 'votes' ? <div className="player-wrap-connections player-wrap-votes-story">
-            <span className="player-wrap-kicker">LE TUE VOTAZIONI</span><h2>Le tue scelte<br />in pagella.</h2>
-            {voteInsights.data?.favored ? <VoteBias title="Il più premiato da te" bias={voteInsights.data.favored} kind="above" /> : null}
-            {voteInsights.data?.penalized ? <VoteBias title="Il più penalizzato da te" bias={voteInsights.data.penalized} kind="below" /> : null}
-            {voteInsights.data && !voteInsights.data.favored && !voteInsights.data.penalized ? <p className="player-wrap-connection-empty">Servono almeno due voti comparabili per lo stesso giocatore.</p> : null}
-            {!voteInsights.data ? <p className="player-wrap-connection-empty">{voteInsights.isFetching ? 'Analisi dei voti in corso…' : 'Curiosità sui voti non disponibili per questa stagione.'}</p> : null}
-            {voteInsights.data?.rated_matches ? <p className="player-wrap-vote-method">Confronto sui sondaggi chiusi: {voteInsights.data.rated_matches} {voteInsights.data.rated_matches === 1 ? 'partita votata' : 'partite votate'}.</p> : null}
-          </div> : null}
+          {page?.kind === 'votes' ? <PlayerWrapVoteTrend matches={wrap.timeline} titles={titles.data} /> : null}
           {page?.kind === 'awards' ? <div className="player-wrap-honours">
             <span className="player-wrap-kicker">I TUOI RICONOSCIMENTI</span><h2>Quello che<br />resta.</h2>
             {page.items.length ? page.items.map((award) => <div className={`player-wrap-feature-award${award.shame ? ' player-wrap-feature-award-shame' : ''}`} key={award.title}>

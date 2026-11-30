@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { wrapStory } from './wrapStory';
 import type { PlayerWrap } from './playerWrap';
 
-const base: PlayerWrap = { season: 'Estate 26', start: '2026-06-01', end: '2026-08-31', status: 'chiusa', stats: null,
+const base: PlayerWrap = { season: 'Estate 26', start: '2026-06-01', end: '2026-08-31', status: 'chiusa', stats: null, timeline: [],
   pairs: { friend: null, cursed: null, nemesis: null, victim: null }, awards: [], feats: [] };
 
 test('il racconto sceglie un numero reale e non inventa premi', () => {

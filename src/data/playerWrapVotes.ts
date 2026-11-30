@@ -33,3 +33,21 @@ export function usePlayerWrapVotes(leagueId: string, playerId: string, start: st
     retry: false,
   });
 }
+
+/** I titoli delle pagelle sono caricati a parte rispetto ai numeri della lega. */
+export function usePlayerWrapTitles(playerId: string, matchIds: string[], textVersion?: string) {
+  const { user } = useAuth();
+  const ids = matchIds.join(',');
+  return useQuery({
+    queryKey: ['player-wrap-titles', user?.id, playerId, textVersion, ids],
+    enabled: !!user && !!playerId && matchIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('match_players')
+        .select('match_id, titolo').eq('player_id', playerId).in('match_id', matchIds);
+      if (error) throw error;
+      return Object.fromEntries((data ?? []).map((row) => [row.match_id, row.titolo?.trim() ?? ''])) as Record<string, string>;
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
