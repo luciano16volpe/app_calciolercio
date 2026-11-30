@@ -10,7 +10,9 @@ export function Sheet({ title, onClose, children, id, swipeBack = true, admin = 
   const closing = useRef(false);
   useLayoutEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && sheet.current && !sheet.current.closest('[inert]')) close.current();
+    };
     document.addEventListener('keydown', k);
     return () => { document.removeEventListener('keydown', k); window.clearTimeout(timer.current); repairViewport(); };
   }, []);

@@ -51,6 +51,62 @@ html:has(.sheet) .bottom-nav{z-index:660}
 .sheet-h button{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:0 6px;line-height:1}
 .sheet-b{flex:1;overflow-y:auto;padding:14px 14px calc(88px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sheet-b .card{max-width:640px;margin-left:auto;margin-right:auto}
+.player-tile-wrap { background: linear-gradient(135deg, #342e70, #654573); }
+.wrap-archive { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; }
+.wrap-archive-scopes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--gray3);
+  border-radius: 12px;
+  background: var(--gray2);
+}
+.wrap-archive-scopes button {
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text2);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.wrap-archive-scopes button[aria-pressed="true"] { background: var(--gray); color: var(--text); box-shadow: 0 1px 5px #0002; }
+.wrap-archive-player { display: grid; gap: 5px; font-size: 13px; font-weight: 700; }
+.wrap-archive-player select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--gray3);
+  border-radius: 10px;
+  background: var(--gray);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.wrap-archive-list { display: grid; gap: 9px; }
+.wrap-archive-season {
+  border: 1px solid rgba(var(--wrap-rgb), .45);
+  border-radius: 14px;
+  background: var(--wrap-art), linear-gradient(115deg, var(--wrap-surface), var(--wrap-deep));
+  background-repeat: no-repeat;
+  background-size: cover;
+  color: #f7f5ef;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 60px;
+  padding: 10px 14px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wrap-archive-season strong, .wrap-archive-season small { display: block; }
+.wrap-archive-season small { margin-top: 3px; color: var(--wrap-muted); }
+.wrap-archive-season > span:last-child { color: var(--wrap-gold); font-size: 24px; }
+.wrap-archive-note { margin: 4px 0; color: var(--text2); font-size: 13px; }
 .f-lab{font-size:11px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px}
 .f-inp{width:100%;background:var(--gray);border:1.5px solid var(--gray3);border-radius:10px;padding:11px 12px;font-size:16px;color:var(--text)}
 .f-seg{display:flex;gap:6px}

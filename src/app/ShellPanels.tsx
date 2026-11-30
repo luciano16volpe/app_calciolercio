@@ -29,6 +29,7 @@ const AdminProposalsPanel = lazy(() => import('../features/menu/AdminPanels').th
 const PlatformLeaguesPanel = lazy(() => import('../features/menu/AdminPanels').then((m) => ({ default: m.PlatformLeaguesPanel })));
 const PlatformUsersPanel = lazy(() => import('../features/menu/AdminPanels').then((m) => ({ default: m.PlatformUsersPanel })));
 const PremiumPanel = lazy(() => import('../features/menu/AdminPanels').then((m) => ({ default: m.PremiumPanel })));
+const WrapArchivePanel = lazy(() => import('../features/menu/WrapArchivePanel').then((m) => ({ default: m.WrapArchivePanel })));
 
 /** Regole di gioco: le cambia solo l'amministratore supremo, gli amministratori di lega le vedono. */
 function GameSettingsGate({ data, onClose }: { data: LeagueData; onClose: () => void }) {
@@ -54,7 +55,7 @@ export function ShellPanels({ panel, data, closePanel, leave, setPanel, go, open
   const superAdmin = useIsSuperAdmin(user?.id ?? null);
   const closeLeagueAdmin = () => setPanel('league-admin-hub');
   const closeSuperPanel = () => setPanel('superadmin-hub');
-  const playersLayer = !!panel && ['players-hub', 'compare', 'couples', 'albo', 'records'].includes(panel);
+  const playersLayer = !!panel && ['players-hub', 'compare', 'couples', 'albo', 'records', 'wrap'].includes(panel);
   const leagueLayer = !!panel && ['league-admin-hub', 'prediction-admin-stats', 'members', 'invites', 'claims', 'merge', 'bench', 'admin-proposals'].includes(panel);
   const superLayer = !!panel && (['superadmin-hub', 'audit', 'platform-leagues', 'platform-users', 'premium'].includes(panel) || (superAdmin.data === true && ['game-settings', 'create-league'].includes(panel)));
   return (
@@ -82,6 +83,9 @@ export function ShellPanels({ panel, data, closePanel, leave, setPanel, go, open
       {data && panel === 'couples' ? <FeatureBoundary feature="couples" onClose={() => setPanel('players-hub')}><CouplesPanel data={data} onClose={() => setPanel('players-hub')} onOpenPlayer={(id) => { leave(); openPlayer(id); }} onOpenMatch={(id) => { leave(); openMatch(id); }} /></FeatureBoundary> : null}
       {data && panel === 'albo' ? <FeatureBoundary feature="albo" onClose={() => setPanel('players-hub')}><AlboPanel data={data} onClose={() => setPanel('players-hub')} onOpenPlayer={(id) => { leave(); openPlayer(id); }} onOpenMatch={(id) => { leave(); openMatch(id); }} /></FeatureBoundary> : null}
       {data && panel === 'records' ? <FeatureBoundary feature="records" onClose={() => setPanel('players-hub')}><RecordsPanel data={data} onClose={() => setPanel('players-hub')} onOpenPlayer={(id) => { leave(); openPlayer(id); }} onOpenMatch={(id) => { leave(); openMatch(id); }} /></FeatureBoundary> : null}
+      {data && panel === 'wrap' ? <Suspense fallback={<LoadingIndicator />}>
+        <WrapArchivePanel key={data.league.id} data={data} onClose={() => setPanel('players-hub')} />
+      </Suspense> : null}
       {data && panel === 'bench' ? <BenchPanel data={data} onClose={closeLeagueAdmin} /> : null}
       {data && panel === 'pending' ? <PendingPanel data={data} onClose={closePanel} onOpenMatch={openMatch} /> : null}
       {data && panel === 'league-settings' ? <LeagueSettingsPanel data={data} onClose={closePanel} /> : null}

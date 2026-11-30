@@ -15,7 +15,7 @@ import { premiumDate, useMyPremium } from '../../data/premium';
 
 export type Panel =
   | 'create-league' | 'join-league' | 'members' | 'invites' | 'claims' | 'merge' | 'league-settings' | 'admin-proposals'
-  | 'league-admin-hub' | 'prediction-admin-stats' | 'superadmin-hub' | 'players-hub' | 'compare' | 'couples' | 'albo' | 'records' | 'game-settings' | 'bench' | 'pending' | 'audit' | 'platform-leagues' | 'platform-users' | 'premium' | 'privacy' | 'help' | 'account';
+  | 'league-admin-hub' | 'prediction-admin-stats' | 'superadmin-hub' | 'players-hub' | 'compare' | 'couples' | 'albo' | 'records' | 'wrap' | 'game-settings' | 'bench' | 'pending' | 'audit' | 'platform-leagues' | 'platform-users' | 'premium' | 'privacy' | 'help' | 'account';
 
 const ROLE_LABEL = { admin: 'Admin', redazione: 'Redazione', member: 'Membro' } as const;
 
@@ -153,7 +153,7 @@ export function MenuDrawer({ data, onClose, covered = false, onOpenPanel, onGoSe
           {data ? (
             <>
               <div className="menu-sec">Giocatori</div>
-              <Item icon="⚽" title="Giocatori" sub="confronto, coppie, albo e record" onClick={() => open('players-hub')} id="menu-players" />
+              <Item icon="⚽" title="Giocatori" sub="confronto, coppie, albo, record e Wrap" onClick={() => open('players-hub')} id="menu-players" />
             </>
           ) : null}
 
