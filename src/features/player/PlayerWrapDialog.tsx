@@ -51,13 +51,12 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
   const page = pages[activeChapter];
   const stats = wrap?.stats;
   const officialVotes = wrapVoteSummary(stats);
-  const pagelle = [...(wrap?.timeline ?? [])].reverse().map((match) => ({ text: texts.data?.[match.matchId], result: match.result }));
-  const communityEntry = pagelle.find(({ text }) => text && (text.communityTitle || text.communityDescription));
-  const communityText = communityEntry?.text;
-  const editorText = pagelle.find(({ text }) => text && (text.editorTitle || text.editorDescription))?.text;
+  const communityText = texts.data?.community;
+  const communityMatch = wrap?.timeline.find((match) => match.matchId === communityText?.matchId);
+  const historicalText = texts.data?.historical;
   const impactDetails = [
     { key: 'community', label: 'Votanti', available: !!communityText },
-    { key: 'editor', label: 'Editore', available: !!editorText },
+    { key: 'historical', label: 'Storiche', available: !!historicalText },
     { key: 'bias', label: 'Voti dati', available: !!(voteInsights.data?.favored || voteInsights.data?.penalized) },
   ].filter((detail) => detail.available);
   const visibleDetail = impactDetails.find((detail) => detail.key === impactDetail) ?? impactDetails[0];
@@ -88,10 +87,16 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
               {impactDetails.map((detail) => <button key={detail.key} type="button" aria-pressed={visibleDetail?.key === detail.key}
                 onClick={() => setImpactDetail(detail.key)}>{detail.label}</button>)}
             </div> : null}
-            {visibleDetail?.key === 'community' || visibleDetail?.key === 'editor' ? <div className="player-wrap-impact-pagelle">
-              {visibleDetail.key === 'community' && communityText ? <div><small>VOTANTI{communityEntry ? <> · <span className="player-wrap-outcome" data-outcome={communityEntry.result}>{outcomeLabel[communityEntry.result]}</span></> : null}</small>{communityText.communityTitle ? <strong>{communityText.communityTitle}</strong> : null}{communityText.communityDescription ? <p>{communityText.communityDescription}</p> : null}</div> : null}
-              {visibleDetail.key === 'editor' && editorText ? <div><small>EDITORE</small>{editorText.editorTitle ? <strong>{editorText.editorTitle}</strong> : null}{editorText.editorDescription ? <p>{editorText.editorDescription}</p> : null}</div> : null}
-            </div> : null}
+            {visibleDetail?.key === 'community' && communityText ? <div className="player-wrap-impact-pagelle"><div>
+              <small>VOTANTI{communityMatch ? <> · <span className="player-wrap-outcome" data-outcome={communityMatch.result}>{outcomeLabel[communityMatch.result]}</span></> : null}</small>
+              {communityText.title ? <strong>{communityText.title}</strong> : null}
+              {communityText.description ? <p>{communityText.description}</p> : null}
+            </div></div> : null}
+            {visibleDetail?.key === 'historical' && historicalText ? <div className="player-wrap-impact-pagelle"><div>
+              <small>PAGELLA STORICA DELL’EDITORE</small>
+              {historicalText.title ? <strong>{historicalText.title}</strong> : null}
+              {historicalText.description ? <p>{historicalText.description}</p> : null}
+            </div></div> : null}
             {visibleDetail?.key === 'bias' && voteInsights.data ? <div className="player-wrap-impact-bias">
               <small>COME HAI VOTATO GLI ALTRI</small>
               {voteInsights.data.favored ? <div><span>Più premiato</span><strong>{voteInsights.data.favored.name}</strong><b>{voteInsights.data.favored.percent}% · {voteInsights.data.favored.votes} voti</b></div> : null}

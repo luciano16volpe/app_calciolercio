@@ -1063,6 +1063,10 @@ export type Database = {
         Args: { p_match: string }
         Returns: Json
       }
+      community_voting_enabled: {
+        Args: { p_match: string }
+        Returns: boolean
+      }
       community_vote_details: {
         Args: { p_match: string }
         Returns: Json

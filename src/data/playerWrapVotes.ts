@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../app/auth';
+import { validVote } from '../domain/stats';
 import { supabase } from './supabase';
 
 export interface WrapVoteBias {
@@ -34,23 +35,41 @@ export function usePlayerWrapVotes(leagueId: string, playerId: string, start: st
   });
 }
 
-/** I titoli delle pagelle sono caricati a parte rispetto ai numeri della lega. */
-export interface WrapPagellaText { communityTitle: string; communityDescription: string; editorTitle: string; editorDescription: string }
+interface WrapPagellaText { matchId: string; title: string; description: string }
 
+/** Gli ID sono in ordine cronologico. Nel Wrap compare il testo più recente per fonte. */
 export function usePlayerWrapTexts(playerId: string, matchIds: string[], textVersion?: string) {
   const { user } = useAuth();
   const ids = matchIds.join(',');
   return useQuery({
-    queryKey: ['player-wrap-texts', user?.id, playerId, textVersion, ids],
+    queryKey: ['player-wrap-official-texts', user?.id, playerId, textVersion, ids],
     enabled: !!user && !!playerId && matchIds.length > 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { data, error } = await supabase.from('match_players')
-        .select('match_id, community_title, community_description, titolo, descrizione').eq('player_id', playerId).in('match_id', matchIds);
+        .select('match_id, rating, editor_rating, community_title, community_description, titolo, descrizione')
+        .eq('player_id', playerId).in('match_id', matchIds).abortSignal(signal);
       if (error) throw error;
-      return Object.fromEntries((data ?? []).map((row) => [row.match_id, {
-        communityTitle: row.community_title?.trim() ?? '', communityDescription: row.community_description?.trim() ?? '',
-        editorTitle: row.titolo?.trim() ?? '', editorDescription: row.descrizione?.trim() ?? '',
-      }])) as Record<string, WrapPagellaText>;
+      const byMatch = new Map((data ?? []).map((row) => [row.match_id, row]));
+      let community: WrapPagellaText | null = null;
+      let historical: WrapPagellaText | null = null;
+      for (const matchId of [...matchIds].reverse()) {
+        const row = byMatch.get(matchId);
+        if (!row || validVote(row.rating) === null) continue;
+        const communityTitle = row.community_title?.trim() ?? '';
+        const communityDescription = row.community_description?.trim() ?? '';
+        if (communityTitle || communityDescription) {
+          community ??= { matchId, title: communityTitle, description: communityDescription };
+          continue;
+        }
+        if (historical || row.editor_rating !== null) continue;
+        const title = row.titolo?.trim() ?? '';
+        const description = row.descrizione?.trim() ?? '';
+        if (!title && !description) continue;
+        // Anche un sondaggio senza descrizione può aver prodotto il voto ufficiale.
+        const poll = await supabase.rpc('community_voting_enabled', { p_match: matchId }).abortSignal(signal);
+        if (poll.data === false && !poll.error) historical = { matchId, title, description };
+      }
+      return { community, historical };
     },
     staleTime: 5 * 60_000,
     retry: false,
