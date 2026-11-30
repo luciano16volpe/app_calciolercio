@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { useImageTools } from '../../app/ImageViewer';
 import { drawPlayerWrap } from '../../canvas/playerWrap';
 import { loadImage } from '../../canvas/images';
@@ -16,6 +16,7 @@ const decimal = (n: number | null | undefined) => n == null ? '—' : n.toFixed(
 export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap, textVersion, onClose }: { leagueId: string; playerId: string; name: string; photo: string | null; photos: LeagueData['photos']; wrap: PlayerWrap | null; textVersion?: string; onClose: () => void }) {
   const { showImage } = useImageTools();
   const [chapter, setChapter] = useState(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const voteInsights = usePlayerWrapVotes(leagueId, playerId, wrap?.start, wrap?.end);
   const texts = usePlayerWrapTexts(playerId, wrap?.timeline.map((match) => match.matchId) ?? [], textVersion);
   useEffect(() => {
@@ -32,6 +33,20 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
   const story = wrap ? wrapStory(wrap) : null;
   const pages = wrap ? wrapPages(wrap) : [];
   const activeChapter = Math.min(chapter, pages.length - 1);
+  const onTouchStart = (event: TouchEvent<HTMLElement>) => {
+    const touch = event.touches.length === 1 ? event.touches[0] : null;
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+  const onTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    const end = event.changedTouches[0];
+    if (!start || !end || event.touches.length) return;
+    const dx = end.clientX - start.x;
+    const dy = end.clientY - start.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+    setChapter((current) => Math.max(0, Math.min(pages.length - 1, current + (dx < 0 ? 1 : -1))));
+  };
   const page = pages[activeChapter];
   const stats = wrap?.stats;
   const receivedVotes = (wrap?.timeline ?? []).flatMap((match) => match.vote === null ? [] : [match.vote]);
@@ -45,7 +60,8 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap
       <div className="player-wrap-topbar"><span className="player-wrap-brand">CALCIO LERCIO <i /> WRAP</span><button type="button" className="player-wrap-close" aria-label="Chiudi Wrap" onClick={onClose}>✕</button></div>
       {!wrap || !story ? <div className="player-wrap-no-season"><span>✦</span><h2>La prossima storia sarà tua.</h2><p>Non c’è ancora una stagione conclusa da raccontare per {name}.</p></div> : <>
         <div className="player-wrap-progress" aria-label={`Pagina ${activeChapter + 1} di ${pages.length}`}>{pages.map((item, index) => <button key={`${item.kind}-${index}`} type="button" className={index <= activeChapter ? 'active' : ''} aria-label={item.label} aria-current={index === activeChapter ? 'step' : undefined} onClick={() => setChapter(index)} />)}</div>
-        <main className={`player-wrap-stage player-wrap-stage-${page?.kind}`} key={activeChapter}>
+        <main className={`player-wrap-stage player-wrap-stage-${page?.kind}`} key={activeChapter}
+          onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={() => { touchStart.current = null; }}>
           {page?.kind === 'cover' ? <div className="player-wrap-cover">
             <div className="player-wrap-cover-art" aria-hidden="true"><div className="player-wrap-orbit" /><div className="player-wrap-photo">{photo ? <img src={photo} alt="" /> : <span>{initials(name)}</span>}</div><span className="player-wrap-cover-number">{String(stats?.pres ?? 0).padStart(2, '0')}</span></div>
             <div className="player-wrap-cover-copy"><span className="player-wrap-kicker">LA STAGIONE DI {wrap.season.toUpperCase()}</span><h2>{name}</h2><p>{story.headline}</p></div>
