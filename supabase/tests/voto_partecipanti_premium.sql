@@ -12,7 +12,7 @@ begin
     select u, 'vote-' || u::text || '@example.invalid', 'authenticated', 'authenticated', now(), '{}'
     from unnest(array[standard_user,premium_user,admin_user,outsider_user]) u;
   update public.account_premium set expires_at=now()-interval '1 minute', trial_expires_at=now()-interval '1 minute'
-    where user_id in (standard_user,admin_user);
+    where user_id=standard_user;
   insert into public.leagues(id,name) values(league,'Voto Premium ' || league::text);
   insert into public.league_members(league_id,user_id,role) values
     (league,standard_user,'member'),(league,premium_user,'member'),
@@ -41,20 +41,6 @@ begin
   assert denied, 'La RPC deve respingere Standard';
   reset role;
 
-  perform set_config('request.jwt.claim.sub',premium_user::text,true);
-  set local role authenticated;
-  assert (public.community_vote_state(game)->>'can_vote')::boolean, 'Premium partecipante può votare';
-  assert (public.community_vote_state(game)->>'has_premium')::boolean, 'Premium deve essere riconosciuto';
-  perform public.submit_community_votes(game,jsonb_build_array(jsonb_build_object('player_id',standard_player,'rating',7)));
-  assert (public.community_vote_state(game)->'my_votes'->>standard_player::text)::numeric=7,
-    'Il voto Premium deve essere salvato';
-  denied := false;
-  begin
-    perform public.submit_community_votes(game,jsonb_build_array(jsonb_build_object('player_id',premium_player,'rating',8)));
-  exception when others then denied := sqlerrm like '%altri partecipanti%'; end;
-  assert denied, 'L’autovoto deve restare vietato';
-  reset role;
-
   perform set_config('request.jwt.claim.sub',outsider_user::text,true);
   set local role authenticated;
   assert not (public.community_vote_state(game)->>'can_vote')::boolean, 'Premium non partecipante non può votare';
@@ -63,6 +49,20 @@ begin
     perform public.submit_community_votes(game,jsonb_build_array(jsonb_build_object('player_id',standard_player,'rating',8)));
   exception when others then denied := sqlerrm like '%Solo chi ha giocato%'; end;
   assert denied, 'La RPC deve respingere chi non ha giocato';
+  reset role;
+
+  perform set_config('request.jwt.claim.sub',premium_user::text,true);
+  set local role authenticated;
+  assert (public.community_vote_state(game)->>'can_vote')::boolean, 'Premium partecipante può votare';
+  assert (public.community_vote_state(game)->>'has_premium')::boolean, 'Premium deve essere riconosciuto';
+  denied := false;
+  begin
+    perform public.submit_community_votes(game,jsonb_build_array(jsonb_build_object('player_id',premium_player,'rating',8)));
+  exception when others then denied := sqlerrm like '%altri partecipanti%'; end;
+  assert denied, 'L’autovoto deve restare vietato';
+  perform public.submit_community_votes(game,jsonb_build_array(jsonb_build_object('player_id',standard_player,'rating',7)));
+  assert (public.community_vote_state(game)->'my_votes'->>standard_player::text)::numeric=7,
+    'Il voto Premium deve essere salvato';
   reset role;
 
   perform set_config('request.jwt.claim.sub','',true);
@@ -86,10 +86,10 @@ begin
   set local role authenticated;
   assert (public.community_vote_state(game)->>'can_vote')::boolean, 'Admin Premium partecipante può votare';
   perform public.submit_community_votes(game,jsonb_build_array(jsonb_build_object('player_id',standard_player,'rating',8)));
-  assert (public.community_vote_progress(game)->>'eligible')::integer=1,
-    'Il riepilogo deve contare solo i partecipanti Premium attivi';
-  assert (public.community_vote_progress(game)->>'voted')::integer=1,
-    'Il voto dell’admin Premium deve essere contato';
+  assert (public.community_vote_progress(game)->>'eligible')::integer=3,
+    'Il riepilogo deve contare i partecipanti collegati alla lega';
+  assert (public.community_vote_progress(game)->>'voted')::integer=2,
+    'I voti Premium già espressi devono restare nel conteggio';
   reset role;
 end $test$;
 rollback;

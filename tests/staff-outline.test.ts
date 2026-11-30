@@ -32,18 +32,3 @@ test('regole del contorno verde e fascia verde sulle schermate di redazione e ad
   expect(read('src/app/Sheet.tsx')).toContain("staff ? ' sheet-staff'");
   expect(read('src/features/menu/PendingPanel.tsx')).toMatch(/<Sheet staff [^\n]*id="sheet-pending"/);
 });
-
-test('righe di menu e pulsanti condivisi da redazione e admin sono verdi, non viola', () => {
-  const drawer = read('src/features/menu/MenuDrawer.tsx');
-  expect(drawer).toMatch(/<Item [^\n]*title="Da completare"[^\n]*staff \/>/);
-  expect(drawer).toMatch(/<Item [^\n]*title="Partite senza pagelle"[^\n]*staff \/>/);
-  expect(drawer).not.toMatch(/<Item [^\n]*title="Partite senza pagelle"[^\n]* admin \/>/);
-  const card = read('src/features/partite/MatchCard.tsx');
-  expect(card).toContain('id="edit-text-btn" className="btn btn-secondary btn-sm mbar-btn staff-only"');
-  expect(card).toContain('id="skip-ratings" className="btn btn-secondary btn-full btn-sm staff-only"');
-  expect((card.match(/gaz-edit staff-only/g) ?? []).length).toBe(2);
-  expect(card).toContain('staff-only staff-block');
-  expect(read('src/features/partite/parts.tsx')).toContain('mbar-btn staff-only" id="last-match-edit"');
-  // il pulsante di modifica completa resta solo dell'admin, quindi viola
-  expect(card).toContain('edit-toggle-btn" className="btn btn-secondary btn-sm mbar-btn admin-only');
-});

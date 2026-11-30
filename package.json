@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=2",
     "e2e": "npm run build && node scripts/e2e.mjs",
     "push:setup": "node scripts/push-setup.mjs",
     "push:deploy": "supabase functions deploy push --project-ref ivrwqpuikbnvnxgvgegd --no-verify-jwt --use-api"

@@ -100,16 +100,16 @@ test('alla chiusura scarta un minimo e un massimo solo con almeno cinque voti', 
   await db.query(activate, [match]);
 
   for (const [voter, rating] of [
-    [users[0], 1], [users[1], 7], [admin, 7.5], [extraUsers[0], 8], [extraUsers[1], 10],
-  ] as const) {
-    await asUser(voter!);
-    await db.query(vote, [match, ballot(players[2]!, rating)]);
-  }
-  for (const [voter, rating] of [
     [users[0], 1], [users[2], 7], [admin, 8], [extraUsers[0], 10],
   ] as const) {
     await asUser(voter!);
     await db.query(vote, [match, ballot(players[1]!, rating)]);
+  }
+  for (const [voter, rating] of [
+    [users[0], 1], [users[1], 7], [admin, 7.5], [extraUsers[0], 8], [extraUsers[1], 10],
+  ] as const) {
+    await asUser(voter!);
+    await db.query(vote, [match, ballot(players[2]!, rating)]);
   }
 
   await db.exec('reset role');

@@ -65,7 +65,7 @@ async function fails(sql: string, args: unknown[], message: RegExp) {
 }
 const matchData = { league_id: league, date: '2026-11-01', play_time: '20:00', place: 'Campo Sole', notes: '', score_a: null, score_b: null, pred: 0.5, pred_rank: 1 };
 const row = (id = p1, extra: Record<string, unknown> = {}) => ({
-  player_id: id, rating: 8, goals: 2, assist: 0, autogol: 0, meta: 0, rigori_sbagliati: 0,
+  player_id: id, editor_rating: 8, goals: 2, assist: 0, autogol: 0, meta: 0, rigori_sbagliati: 0,
   titolo: 'Nuovo', descrizione: 'Nuovo testo', write_text: true, ...extra,
 });
 const createMatchSql = 'select create_match_with_teams($1::jsonb, $2::uuid[], $3::uuid[]) as id';
@@ -141,8 +141,8 @@ test('salva pagelle e intestazione insieme, preservando testi non toccati', asyn
   await asUser(admin);
   const header = { score_a: 9, score_b: 3, notes: 'Note', play_time: '20:00', place: 'Nuovo campo' };
   await db.query(ratingsSql, [match, JSON.stringify([row(p1, { write_text: false }), row(p2)]), JSON.stringify(header), [p1]]);
-  expect((await db.query('select rating::float, goals, titolo, descrizione from match_players where match_id = $1 and player_id = $2', [match, p1])).rows)
-    .toEqual([{ rating: 8, goals: 2, titolo: 'Originale', descrizione: 'Testo originale' }]);
+  expect((await db.query('select rating::float, editor_rating::float, goals, titolo, descrizione from match_players where match_id = $1 and player_id = $2', [match, p1])).rows)
+    .toEqual([{ rating: 6, editor_rating: 8, goals: 2, titolo: 'Originale', descrizione: 'Testo originale' }]);
   expect((await db.query('select score_a, score_b, place from matches where id = $1', [match])).rows)
     .toEqual([{ score_a: 9, score_b: 3, place: 'Nuovo campo' }]);
 });
@@ -154,15 +154,15 @@ test('senza intestazione conserva risultato, note, ora e luogo', async () => {
   expect((await db.query('select score_a, score_b, notes, play_time, place from matches where id = $1', [match])).rows).toEqual(before);
 });
 
-test('gol e assist senza voto restano quando il voto viene aggiunto dopo', async () => {
+test('gol e assist senza voto editoriale restano quando viene aggiunto dopo', async () => {
   await asUser(admin);
-  const stats = row(p1, { rating: null, goals: 2, assist: 1, titolo: null, descrizione: null });
+  const stats = row(p1, { editor_rating: null, goals: 2, assist: 1, titolo: null, descrizione: null });
   await db.query(ratingsSql, [match, JSON.stringify([stats]), null, [p1, p2]]);
-  expect((await db.query('select rating, goals, assist from match_players where match_id=$1 and player_id=$2', [match, p1])).rows)
-    .toEqual([{ rating: null, goals: 2, assist: 1 }]);
-  await db.query(ratingsSql, [match, JSON.stringify([{ ...stats, rating: 7.5 }]), null, [p1, p2]]);
-  expect((await db.query('select rating::float, goals, assist from match_players where match_id=$1 and player_id=$2', [match, p1])).rows)
-    .toEqual([{ rating: 7.5, goals: 2, assist: 1 }]);
+  expect((await db.query('select rating::float, editor_rating, goals, assist from match_players where match_id=$1 and player_id=$2', [match, p1])).rows)
+    .toEqual([{ rating: 6, editor_rating: null, goals: 2, assist: 1 }]);
+  await db.query(ratingsSql, [match, JSON.stringify([{ ...stats, editor_rating: 7.5 }]), null, [p1, p2]]);
+  expect((await db.query('select rating::float, editor_rating::float, goals, assist from match_players where match_id=$1 and player_id=$2', [match, p1])).rows)
+    .toEqual([{ rating: 6, editor_rating: 7.5, goals: 2, assist: 1 }]);
 });
 
 test('errore nell intestazione annulla voti, testi, firma, notifiche e audit', async () => {
@@ -172,18 +172,18 @@ test('errore nell intestazione annulla voti, testi, firma, notifiche e audit', a
   expect(await snapshot()).toEqual(before);
 });
 
-test('un voto non valido nella seconda pagella annulla anche la prima', async () => {
+test('un voto editoriale non valido nella seconda pagella annulla anche la prima', async () => {
   const before = await snapshot();
   await asUser(admin);
-  await fails(ratingsSql, [match, JSON.stringify([row(p1), row(p2, { rating: 11 })]), null, []], /match_players_rating_check/);
+  await fails(ratingsSql, [match, JSON.stringify([row(p1), row(p2, { editor_rating: 11 })]), null, []], /Voto editoriale non valido/);
   expect(await snapshot()).toEqual(before);
 });
 
-test('chi non ha voto viene azzerato, con testi conservati solo se non toccati', async () => {
+test('chi non ha una riga salvata conserva il voto dei votanti e azzera le statistiche', async () => {
   await asUser(admin);
   await db.query(ratingsSql, [match, JSON.stringify([row(p1)]), null, [p2]]);
   expect((await db.query('select rating, goals, titolo from match_players where match_id = $1 and player_id = $2', [match, p2])).rows)
-    .toEqual([{ rating: null, goals: 0, titolo: 'Secondo' }]);
+    .toEqual([{ rating: '7.0', goals: 0, titolo: 'Secondo' }]);
   await db.query(ratingsSql, [match, JSON.stringify([row(p1)]), null, []]);
   expect((await db.query('select titolo, descrizione from match_players where match_id = $1 and player_id = $2', [match, p2])).rows)
     .toEqual([{ titolo: null, descrizione: null }]);
