@@ -83,6 +83,36 @@ function seasonArtwork(ctx: CanvasRenderingContext2D, theme: WrapTheme, accent: 
   ctx.restore();
 }
 
+/** Aloni olografici con i colori della stagione, sotto i testi. */
+function holoGlow(ctx: CanvasRenderingContext2D, holo: readonly string[], W: number, H: number) {
+  const spots: Array<[number, number, number]> = [[W * .85, H * .1, 420], [W * .1, H * .42, 380], [W * .9, H * .7, 360], [W * .2, H * .95, 400]];
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  spots.forEach(([x, y, r], i) => {
+    const color = holo[i % holo.length]!;
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, hexAlpha(color, .3));
+    glow.addColorStop(1, hexAlpha(color, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+  });
+  ctx.restore();
+}
+
+/** Anello arcobaleno attorno alla foto; null dove il browser non ha i gradienti conici. */
+function holoRing(ctx: CanvasRenderingContext2D, holo: readonly string[], cx: number, cy: number): CanvasGradient | null {
+  if (typeof ctx.createConicGradient !== 'function') return null;
+  const ring = ctx.createConicGradient(0, cx, cy);
+  holo.forEach((color, i) => ring.addColorStop(i / holo.length, color));
+  ring.addColorStop(1, holo[0]!);
+  return ring;
+}
+
+function hexAlpha(hex: string, alpha: number) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
 /** Poster verticale del Wrap: copertina, numero protagonista e palmarès essenziale. */
 export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageElement | null, voteInsights?: WrapVoteInsights | null): HTMLCanvasElement {
   const W = 720, H = 1660;
@@ -101,6 +131,7 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
   seasonArtwork(ctx, theme, gold);
+  holoGlow(ctx, palette.holo, W, H);
 
   // Linee da campo e cerchi concentrici: profondità senza coprire il testo.
   ctx.save();
@@ -155,8 +186,8 @@ export function drawPlayerWrap(name: string, wrap: PlayerWrap, photo: HTMLImageE
     ctx.fillText(initials(name), cx, cy + 32);
   }
   ctx.restore();
-  ctx.strokeStyle = gold;
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = holoRing(ctx, palette.holo, cx, cy) ?? gold;
+  ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
   ctx.stroke();

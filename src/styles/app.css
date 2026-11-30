@@ -1208,3 +1208,27 @@ input[type=file]{display:none}
 .bet-entries li span { min-width: 0; overflow-wrap: anywhere; }
 .bet-entries li b { flex: none; text-align: right; }
 .player-wrap-impact-pagelle .player-wrap-outcome{color:var(--wrap-gold);font-weight:900}
+
+/* ---- Wrap premium «olografico»: riflessi arcobaleno diversi per ogni stagione ---- */
+.player-wrap-winter{--h1:#8fd8ff;--h2:#c3b5ff;--h3:#f1f9ff;--h4:#6fa8ff}
+.player-wrap-spring{--h1:#b9ef8d;--h2:#7fe8c8;--h3:#ffb3d1;--h4:#fff08a}
+.player-wrap-summer{--h1:#ffd277;--h2:#ff8a6b;--h3:#ff6fb1;--h4:#ffb347}
+.player-wrap-autumn{--h1:#e0b37b;--h2:#c9683f;--h3:#a5527a;--h4:#b9b766}
+.player-wrap-panel{--holo:conic-gradient(from 0deg,var(--h1),var(--h2),var(--h3),var(--h4),var(--h1));--glass:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.035));--glass-line:rgba(255,255,255,.24);--shine:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.2) 46%,transparent 60%)}
+.player-wrap-panel:after{content:"";position:absolute;inset:-45%;z-index:0;pointer-events:none;background:var(--holo);filter:blur(70px);opacity:.3;animation:wrap-holo-spin 22s linear infinite;will-change:transform}
+@keyframes wrap-holo-spin{to{transform:rotate(360deg)}}
+@keyframes wrap-holo-shine{0%{background-position:160% 0,0 0}55%,100%{background-position:-110% 0,0 0}}
+.player-wrap-panel .player-wrap-spotlight,.player-wrap-panel .player-wrap-feature-award,.player-wrap-panel .player-wrap-impact-votes,.player-wrap-panel .player-wrap-impact-pagelle>div,.player-wrap-panel .player-wrap-pair,.player-wrap-panel .player-wrap-feat-card,.player-wrap-panel .player-wrap-mini-stats>div,.player-wrap-panel .player-wrap-record-hero{border:1px solid var(--glass-line);border-radius:16px;background:var(--shine) 160% 0/260% 100% no-repeat,var(--glass);box-shadow:inset 0 1px rgba(255,255,255,.22),0 10px 30px -18px rgba(0,0,0,.7);animation:wrap-holo-shine 5.5s ease-in-out infinite}
+.player-wrap-panel .player-wrap-impact-pagelle>div{border-left:1px solid var(--glass-line)}
+.player-wrap-panel .player-wrap-feature-award-shame{border-color:rgba(255,120,120,.45)}
+.player-wrap-panel .player-wrap-orbit{border:0;background:var(--holo);-webkit-mask:radial-gradient(circle,transparent calc(70% - 3px),#000 calc(70% - 2px));mask:radial-gradient(circle,transparent calc(70% - 3px),#000 calc(70% - 2px));opacity:.9;animation:wrap-holo-spin 12s linear infinite}
+.player-wrap-panel .player-wrap-photo{box-shadow:0 0 0 3px rgba(255,255,255,.35),0 0 46px -6px var(--h2)}
+.player-wrap-panel .player-wrap-kicker,.player-wrap-panel .player-wrap-brand{background:linear-gradient(90deg,var(--h1),var(--h3),var(--h2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.player-wrap-panel .player-wrap-brand i{background:var(--glass-line)}
+.player-wrap-panel .player-wrap-progress button.active{background:linear-gradient(90deg,var(--h1),var(--h3))}
+.player-wrap-panel .player-wrap-win-track span{background:linear-gradient(90deg,var(--h1),var(--h2),var(--h3))}
+.player-wrap-panel .player-wrap-share{background:linear-gradient(100deg,var(--h1),var(--h3) 55%,var(--h2));color:#10131c;border:0}
+.player-wrap-panel .player-wrap-actions{background:rgba(5,8,16,.45);border-top-color:var(--glass-line)}
+.player-wrap-panel .player-wrap-impact-pagelle .player-wrap-outcome{display:inline-block;margin-left:2px;padding:1px 7px;border-radius:99px;background:#f4f6ff;color:#10131c;letter-spacing:.08em}
+@media(prefers-reduced-motion:reduce){.player-wrap-panel:after,.player-wrap-panel .player-wrap-orbit,.player-wrap-panel .player-wrap-spotlight,.player-wrap-panel .player-wrap-feature-award,.player-wrap-panel .player-wrap-impact-votes,.player-wrap-panel .player-wrap-impact-pagelle>div,.player-wrap-panel .player-wrap-pair,.player-wrap-panel .player-wrap-feat-card,.player-wrap-panel .player-wrap-mini-stats>div,.player-wrap-panel .player-wrap-record-hero{animation:none}}
+.player-wrap-panel .player-wrap-mini-stats>div{padding:8px 4px}.player-wrap-panel .player-wrap-record-hero{padding:12px 14px}
