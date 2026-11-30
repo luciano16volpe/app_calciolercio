@@ -29,7 +29,7 @@ test('il Wrap sceglie la stagione terminata e conta solo le partite giocate', ()
     { vote: 7, result: 'W', goals: 2 }, { vote: 8, result: 'W', goals: 1 }, { vote: 6, result: 'L', goals: 0 },
   ]);
   expect(wrap?.timeline.map((match) => match.performance)).toEqual([8.3, 8.5, 6]);
-  expect(wrap?.pairs.victim).toMatchObject({ name: 'Bruno', w: 2, n: 3 });
+  expect(wrap?.pairs.victim).toMatchObject({ playerId: 'b', name: 'Bruno', w: 2, n: 3 });
   expect(wrap?.awards.some((award) => award.title.includes('Goleador'))).toBe(true);
 });
 

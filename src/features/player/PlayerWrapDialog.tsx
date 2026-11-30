@@ -3,6 +3,7 @@ import { useImageTools } from '../../app/ImageViewer';
 import { drawPlayerWrap } from '../../canvas/playerWrap';
 import { loadImage } from '../../canvas/images';
 import { usePlayerWrapTexts, usePlayerWrapVotes } from '../../data/playerWrapVotes';
+import { photoUrl, type LeagueData } from '../../data/queries';
 import { initials } from '../../domain/format';
 import type { PlayerWrap } from '../../domain/playerWrap';
 import { wrapStory } from '../../domain/wrapStory';
@@ -11,7 +12,7 @@ import { wrapTheme } from '../../domain/wrapTheme';
 
 const decimal = (n: number | null | undefined) => n == null ? '—' : n.toFixed(2).replace('.', ',');
 
-export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, textVersion, onClose }: { leagueId: string; playerId: string; name: string; photo: string | null; wrap: PlayerWrap | null; textVersion?: string; onClose: () => void }) {
+export function PlayerWrapDialog({ leagueId, playerId, name, photo, photos, wrap, textVersion, onClose }: { leagueId: string; playerId: string; name: string; photo: string | null; photos: LeagueData['photos']; wrap: PlayerWrap | null; textVersion?: string; onClose: () => void }) {
   const { showImage } = useImageTools();
   const [chapter, setChapter] = useState(0);
   const voteInsights = usePlayerWrapVotes(leagueId, playerId, wrap?.start, wrap?.end);
@@ -73,9 +74,14 @@ export function PlayerWrapDialog({ leagueId, playerId, name, photo, wrap, textVe
               ['Compagno maledetto', wrap.pairs.cursed, 'l'],
               ['Bestia nera', wrap.pairs.nemesis, 'l'],
               ['Vittima preferita', wrap.pairs.victim, 'w'],
-            ] as const).filter(([, pair]) => pair).map(([label, pair, result]) => pair && <div className="player-wrap-pair" key={label}>
-              <span>{label}</span><strong>{pair.name}</strong><small>{Math.round(pair[result] / pair.n * 100)}% · {pair[result]} su {pair.n} partite</small>
-            </div>)}
+            ] as const).filter(([, pair]) => pair).map(([label, pair, result]) => {
+              if (!pair) return null;
+              const pairPhoto = pair.playerId ? photoUrl(photos[pair.playerId]) : null;
+              return <div className={`player-wrap-pair${pairPhoto ? ' player-wrap-pair-photo' : ''}`} key={label}>
+                {pairPhoto ? <img src={pairPhoto} alt="" loading="lazy" /> : null}
+                <span>{label}</span><strong>{pair.name}</strong><small>{Math.round(pair[result] / pair.n * 100)}% · {pair[result]} su {pair.n} partite</small>
+              </div>;
+            })}
             {!Object.values(wrap.pairs).some(Boolean) ? <p className="player-wrap-connection-empty">Nessuna coppia con almeno 3 partite nella stagione.</p> : null}
           </div> : null}
           {page?.kind === 'awards' ? <div className="player-wrap-honours">

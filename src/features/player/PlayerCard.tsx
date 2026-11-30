@@ -250,7 +250,7 @@ export function PlayerCard({ data, playerId, onClose, onOpenPlayer, onOpenMatch,
         <PlayerPagelleDialog data={statsData} player={player} scopeLabel={period?.label} focusId={pagelleOpen.focus} onClose={() => setPagelleOpen(null)} onOpenMatch={onOpenMatch} />
       ) : null}
       {galleryOpen ? <PlayerPhotoGallery data={data} playerId={player.id} name={player.name} canManage={false} onClose={() => setGalleryOpen(false)} /> : null}
-      {wrapOpen ? <PlayerWrapDialog leagueId={data.league.id} playerId={player.id} name={player.name} photo={photoUrl(data.photos[player.id])} wrap={wrap} textVersion={data.textVersion} onClose={() => setWrapOpen(false)} /> : null}
+      {wrapOpen ? <PlayerWrapDialog leagueId={data.league.id} playerId={player.id} name={player.name} photo={photoUrl(data.photos[player.id])} photos={data.photos} wrap={wrap} textVersion={data.textVersion} onClose={() => setWrapOpen(false)} /> : null}
     </>
   );
 }

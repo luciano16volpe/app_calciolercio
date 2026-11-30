@@ -8,6 +8,7 @@ const num = (v: unknown): number | null => {
 };
 
 export interface PairMate {
+  playerId?: string | null;
   name: string;
   w: number;
   d: number;
@@ -28,7 +29,7 @@ export function playerPairs(
   const tog: Record<string, PairMate> = {};
   const vs: Record<string, PairMate> = {};
   const add = (map: Record<string, PairMate>, k: string, name: string, res: number) => {
-    const c = (map[k] ??= { name, w: 0, d: 0, l: 0, n: 0 });
+    const c = (map[k] ??= { playerId: k.startsWith('name:') ? null : k, name, w: 0, d: 0, l: 0, n: 0 });
     c.n++;
     if (res > 0) c.w++;
     else if (res === 0) c.d++;
