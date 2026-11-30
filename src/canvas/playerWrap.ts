@@ -34,11 +34,26 @@ function seasonArtwork(ctx: CanvasRenderingContext2D, theme: WrapTheme, accent: 
       ctx.lineTo(Math.cos(angle) * 920, Math.sin(angle) * 920); ctx.stroke();
     }
   } else {
-    for (const [x, y] of [[640, 250], [60, 1140], [670, 1440]] as const) {
-      for (let radius = 75; radius < 310; radius += 36) {
-        ctx.globalAlpha = .09 - radius / 6000;
-        ctx.beginPath(); ctx.ellipse(x, y, radius * 1.4, radius * .7, -.35, 0, Math.PI * 2); ctx.stroke();
-      }
+    for (const [x, y, scale, angle] of [[625, 165, 1.8, -.4], [40, 555, 1.15, 2.5], [670, 1030, 1.5, 1.8], [45, 1410, 1.35, -.9], [575, 1540, .95, -2.2]] as const) {
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
+      ctx.globalAlpha = .25;
+      ctx.fillStyle = '#96694f';
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(28, -27, 66, -22, 94, 8);
+      ctx.bezierCurveTo(64, 33, 26, 30, 0, 0);
+      ctx.fill();
+      ctx.globalAlpha = .48;
+      ctx.strokeStyle = '#e0b37b';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(82, 8);
+      ctx.moveTo(35, 3); ctx.lineTo(43, -17);
+      ctx.moveTo(55, 5); ctx.lineTo(67, -11);
+      ctx.moveTo(38, 4); ctx.lineTo(32, 23);
+      ctx.moveTo(60, 6); ctx.lineTo(60, 22);
+      ctx.stroke();
+      ctx.restore();
     }
   }
   ctx.restore();
