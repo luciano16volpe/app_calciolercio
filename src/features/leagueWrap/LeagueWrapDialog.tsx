@@ -13,6 +13,7 @@ const OUTCOME = { W: 'VITTORIA', L: 'SCONFITTA', D: 'PAREGGIO' } as const;
 type Page =
   | { kind: 'cover'; label: string }
   | { kind: 'section'; label: string; kicker: string; heading: string; section: WrapSection }
+  | { kind: 'highlights'; label: string }
   | { kind: 'ceremony'; label: string };
 
 const SECTIONS: Array<{ section: WrapSection; label: string; kicker: string; heading: string }> = [
@@ -76,6 +77,8 @@ export function LeagueWrapDialog({ wrap, data, onClose }: { wrap: LeagueWrap; da
   const touch = useRef<{ x: number; y: number } | null>(null);
   const pages = useMemo<Page[]>(() => [
     { kind: 'cover', label: 'La stagione in numeri' },
+    // Capocannoniere, assistman e miglior media: sempre, in ogni stagione.
+    ...(wrap.highlights.length ? [{ kind: 'highlights' as const, label: 'I numeri uno' }] : []),
     // Solo le sezioni di turno in questa stagione (circa un terzo, a rotazione).
     ...SECTIONS.filter((s) => wrap.sections.includes(s.section)).map((s) => ({ kind: 'section' as const, ...s })),
     { kind: 'ceremony', label: 'Cerimonia e giocatori' },
@@ -100,7 +103,9 @@ export function LeagueWrapDialog({ wrap, data, onClose }: { wrap: LeagueWrap; da
     if (Math.abs(dx) >= 48 && Math.abs(dx) >= Math.abs(dy) * 1.35) go(dx < 0 ? 1 : -1);
   };
   const num = wrap.numbers;
-  const awardsOf = (section: WrapSection) => section === 'records' ? wrap.records : wrap.awards.filter((a) => a.section === section);
+  // Le statistiche principali hanno la loro pagina: non si ripetono nelle sezioni.
+  const awardsOf = (section: WrapSection) => section === 'records' ? wrap.records : wrap.awards.filter((a) => a.section === section && !wrap.highlights.includes(a.id));
+  const highlights = wrap.highlights.flatMap((id) => wrap.awards.filter((a) => a.id === id));
   const ceremony = wrap.ceremony.flatMap((id) => wrap.awards.filter((a) => a.id === id));
   return <div className="player-wrap-overlay" role="dialog" aria-modal="true" aria-label={`Lega Wrapped ${wrap.season.label}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div className={`player-wrap-panel player-wrap-${wrapTheme(wrap.season.start)} league-wrap-panel`}>
@@ -129,6 +134,10 @@ export function LeagueWrapDialog({ wrap, data, onClose }: { wrap: LeagueWrap; da
           {num.intro.map((line) => <p key={line} className="league-wrap-line">{line}</p>)}
           {num.biggestMargin[0] ? <p className="league-wrap-facts"><small>LA GOLEADA</small> {num.biggestMargin.map((m) => `${m.scoreA}-${m.scoreB} il ${shortDate(m.date)}`).join(', ')}</p> : null}
           {wrap.status !== 'chiusa' ? <p className="player-wrap-provisional">Wrapped provvisorio: aggiornato al {shortDate(wrap.computedOn)}. La stagione {wrap.status === 'in corso' ? 'non è ancora finita' : 'è in chiusura'}.</p> : null}
+        </div> : null}
+        {page.kind === 'highlights' ? <div className="league-wrap-section">
+          <span className="player-wrap-kicker">LE STATISTICHE PRINCIPALI</span><h2>I numeri<br />uno.</h2>
+          <div className="league-wrap-list">{highlights.map((a) => <AwardCard key={a.id} award={a} />)}</div>
         </div> : null}
         {page.kind === 'section' ? <div className="league-wrap-section">
           <span className="player-wrap-kicker">{page.kicker}</span><h2>{page.heading}</h2>

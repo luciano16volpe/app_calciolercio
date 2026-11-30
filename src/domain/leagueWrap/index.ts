@@ -89,6 +89,8 @@ export interface LeagueWrap {
   /** Tutti i record calcolati. */
   allRecords: WrapAward[];
   cards: WrapPlayerCard[];
+  /** Statistiche principali, sempre presenti: capocannoniere, assistman, miglior media. */
+  highlights: string[];
   ceremony: string[];
   ceremonyIntro: string;
   /** Sezione coppie omessa quando non ci sono formazioni. */
@@ -185,7 +187,8 @@ export function leagueWrap(data: Dataset, leagueId: string, seasonKey: string, o
   const sections = rotate(available, season.ord, Math.max(1, Math.round(available.length / 3)));
   const ceremony = [...CEREMONY_CORE, ...rotate(CEREMONY_ROTATING.filter((id) => built.awards.some((a) => a.id === id)), season.ord, 3)]
     .filter((id) => built.awards.some((a) => a.id === id));
-  const awards = built.awards.filter((a) => sections.includes(a.section) || ceremony.includes(a.id));
+  const highlights = HIGHLIGHTS.filter((id) => built.awards.some((a) => a.id === id));
+  const awards = built.awards.filter((a) => sections.includes(a.section) || ceremony.includes(a.id) || highlights.includes(a.id));
   const records = sections.includes('records') ? allRecords : [];
   const awardsByKey = new Map<string, string[]>();
   for (const a of awards) for (const w of a.winners) for (const k of w.keys) awardsByKey.set(k, [...(awardsByKey.get(k) ?? []), a.id]);
@@ -200,7 +203,7 @@ export function leagueWrap(data: Dataset, leagueId: string, seasonKey: string, o
   });
   return {
     leagueId, season, status: seasonStatus(season, today), computedOn: today, catalogVersion: T.catalogVersion,
-    numbers: leagueNumbers(ctx, seedBase, season.ord), sections, awards, allAwards: built.awards, records, allRecords, cards, hasPairs, ceremony,
+    numbers: leagueNumbers(ctx, seedBase, season.ord), sections, awards, allAwards: built.awards, records, allRecords, cards, hasPairs, highlights, ceremony,
     ceremonyIntro: pickCopy(WRAP_COPY.CEREMONY_OPEN, `${seedBase}|CEREMONY`, null),
   };
 }
@@ -320,6 +323,9 @@ function mentionFor(line: PlayerLine, n: PlayerNumbers, rankings: Map<string, Ar
 export const WRAP_SECTIONS: WrapSection[] = ['goals', 'assist', 'votes', 'trend', 'horrors', 'results', 'presence', 'pairs', 'records'];
 
 /** Cerimonia: quattro premi sempre presenti, più tre a rotazione tra gli altri. */
+/** Statistiche principali mostrate in ogni stagione, in una pagina fissa. */
+export const HIGHLIGHTS = ['GOLDEN_BOOT', 'ASSIST_KING', 'GOLD_BALL'];
+
 export const CEREMONY_CORE = ['GOLD_BALL', 'GOLD_BIN', 'GOLDEN_BOOT', 'ASSIST_KING'];
 export const CEREMONY_ROTATING = ['SILVER_BALL', 'BRONZE_BALL', 'SILVER_BIN', 'BRONZE_BIN', 'PROPHET', 'DEFEATED_GLADIATOR', 'PHOENIX', 'DECLINE',
   'SWISS_WATCH', 'ROLLER_COASTER', 'WALKING_DISASTER', 'NASA', 'INFILTRATOR', 'LEAGUE_GHOST', 'LOYAL', 'GOLDEN_PAIR'];

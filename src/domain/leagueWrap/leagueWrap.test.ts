@@ -198,6 +198,9 @@ describe('LEGA WRAPPED', () => {
       expect(w.awards.length).toBeLessThan(w.allAwards.length / 2);
       expect(w.awards.every((a) => w.sections.includes(a.section) || w.ceremony.includes(a.id))).toBe(true);
       expect(w.ceremony.length).toBeLessThanOrEqual(CEREMONY_CORE.length + 3);
+      // Capocannoniere, assistman e miglior media ci sono sempre, qualunque sezione sia di turno.
+      expect(w.highlights).toEqual(['GOLDEN_BOOT', 'ASSIST_KING', 'GOLD_BALL']);
+      expect(w.highlights.every((id) => w.awards.some((a) => a.id === id))).toBe(true);
       for (const card of w.cards) expect(card.awards.length > 0 || card.mention !== null, card.key).toBe(true);
     }
     expect(wraps[0]!.sections).not.toEqual(wraps[1]!.sections);
