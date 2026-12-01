@@ -23,6 +23,8 @@ export interface PairMate {
 export function playerPairs(
   data: Dataset,
   p: Pick<Player, 'id' | 'name'>,
+  /** se indicato, solo questi compagni e avversari (es. collegati a un account) */
+  onlyIds?: ReadonlySet<string>,
 ): { friend: PairMate | null; cursed: PairMate | null; nemesis: PairMate | null; victim: PairMate | null } {
   const { players } = data;
   const me = playerKey(players, p.id, p.name).key;
@@ -59,8 +61,9 @@ export function playerPairs(
       }
     });
   });
-  const T = Object.values(tog).filter((c) => c.n >= 3);
-  const V = Object.values(vs).filter((c) => c.n >= 3);
+  const allowed = (c: PairMate) => !onlyIds || (!!c.playerId && onlyIds.has(c.playerId));
+  const T = Object.values(tog).filter((c) => c.n >= 3 && allowed(c));
+  const V = Object.values(vs).filter((c) => c.n >= 3 && allowed(c));
   const top = (arr: PairMate[], f: (c: PairMate) => number): PairMate | null =>
     arr
       .filter((c) => f(c) > 0.5)

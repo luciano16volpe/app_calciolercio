@@ -52,8 +52,8 @@ export function WrapArchivePanel({ data, onClose }: { data: LeagueData; onClose:
   const player = participants.find((candidate) => candidate.id === (playerId ?? me?.id));
 
   const personal = useMemo(() => scope === 'player' && seasonKey && player && archive.get(seasonKey)?.players.has(player.id)
-    ? playerWrap(data.dataset, player, data.albo, today, data.aliases?.[player.id], seasonKey)
-    : null, [archive, data.albo, data.aliases, data.dataset, player, scope, seasonKey, today]);
+    ? playerWrap(data.dataset, player, data.albo, today, data.aliases?.[player.id], seasonKey, linked)
+    : null, [archive, data.albo, data.aliases, data.dataset, linked, player, scope, seasonKey, today]);
   const league = useMemo(() => scope === 'league' && seasonKey && linked && archive.has(seasonKey)
     ? leagueWrap(data.dataset, data.league.id, seasonKey, { rosterIds: data.rosterIds, today, linkedIds: linked })
     : null, [archive, data.dataset, data.league.id, data.rosterIds, linked, scope, seasonKey, today]);

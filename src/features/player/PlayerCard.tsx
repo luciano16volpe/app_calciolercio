@@ -158,7 +158,7 @@ export function PlayerCard({ data, playerId, onClose, onOpenPlayer, onOpenMatch,
   const [pagelleOpen, setPagelleOpen] = useState<{ focus?: string } | null>(null);
   const all = useMemo(() => seasonStats(dataset), [dataset]);
   const period = useMemo(() => player ? profileSeasonData(dataset, player.id, player.name) : null, [dataset, player]);
-  const wrap = useMemo(() => player ? playerWrap(dataset, player, data.albo, undefined, data.aliases?.[player.id]) : null, [dataset, player, data.albo, data.aliases]);
+  const wrap = useMemo(() => player && linked ? playerWrap(dataset, player, data.albo, undefined, data.aliases?.[player.id], undefined, linked) : null, [dataset, player, data.albo, data.aliases, linked]);
   const statsData = useMemo(() => period ? { ...data, dataset: period.dataset } : data, [data, period]);
   const useForm = formOn(data);
 

@@ -55,7 +55,7 @@ export function wrapBannerSeason(today = todayRome()): Season | null {
   return [current, previousSeason(current)].find((season) => season && today >= day(season.end, -5) && today <= day(season.end, 5)) ?? null;
 }
 
-export function playerWrap(data: Dataset, player: Pick<Player, 'id' | 'name'>, albo: AlboRow[] = [], today = todayRome(), aliases: string[] = [], previewSeasonKey?: string): PlayerWrap | null {
+export function playerWrap(data: Dataset, player: Pick<Player, 'id' | 'name'>, albo: AlboRow[] = [], today = todayRome(), aliases: string[] = [], previewSeasonKey?: string, linkedIds?: string[]): PlayerWrap | null {
   const season = alboSeasons(data, albo, today).find((item) => (previewSeasonKey ? item.key === previewSeasonKey : item.status !== 'in corso') &&
     data.matches.some((match) => seasonOf(match.date)?.key === item.key && hasScore(match)));
   if (!season) return null;
@@ -81,7 +81,8 @@ export function playerWrap(data: Dataset, player: Pick<Player, 'id' | 'name'>, a
     status: season.status as SeasonStatus,
     stats,
     timeline,
-    pairs: playerPairs(completed, player),
+    // Nelle coppie del Wrap compaiono solo i giocatori collegati a un account.
+    pairs: playerPairs(completed, player, linkedIds ? new Set(linkedIds) : undefined),
     awards: season.awards.filter((award) => award.winners.some((winner) => names.has(winner) || winner.split(' & ').some((part) => names.has(part))))
       .map((award) => ({ title: award.t, description: AWARDS.find((def) => def.k === award.k)?.d ?? '', value: award.value, shame: award.shame })),
     feats: FEATS.flatMap((feat) => {

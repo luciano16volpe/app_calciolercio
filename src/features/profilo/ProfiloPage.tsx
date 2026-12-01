@@ -56,7 +56,8 @@ function SeasonWrapBanner({ data, player }: { data: LeagueData; player: { id: st
   const [open, setOpen] = useState(false);
   const access = useFeatureAccess('wrap');
   const season = wrapBannerSeason();
-  const wrap = season && access.allowed ? playerWrap(data.dataset, player, data.albo, undefined, data.aliases?.[player.id], season.key) : null;
+  const linked = useLinkedPlayers(data.league.id).data;
+  const wrap = season && access.allowed && linked ? playerWrap(data.dataset, player, data.albo, undefined, data.aliases?.[player.id], season.key, linked) : null;
   if (!season || !wrap?.timeline.length) return null;
   return <>
     <button type="button" className={`profile-wrap-banner player-wrap-${wrapTheme(season.start)}${access.premium ? ' premium-gold-edge' : ''}`} onClick={() => setOpen(true)}>
