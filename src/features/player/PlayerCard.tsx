@@ -25,6 +25,8 @@ import { useToast } from '../../app/Toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { adminRenamePlayer } from '../../data/mutations';
 import { LEAGUE_QUERY_KEY } from '../../data/queries';
+import { useFeatureAccess } from '../../data/features';
+import { PremiumBadge } from '../../app/premium';
 
 function Avatar({ player, photo }: { player: Player; photo: string | null }) {
   return <PlayerAvatar key={`${player.id}:${photo}`} size="xl" name={player.name} roles={player.roles} photo={photo} />;
@@ -139,6 +141,7 @@ export function PlayerCard({ data, playerId, onClose, onOpenPlayer, onOpenMatch,
   const queryClient = useQueryClient();
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [wrapOpen, setWrapOpen] = useState(false);
+  const wrapAccess = useFeatureAccess('wrap');
   const player = dataset.players.find((p) => p.id === playerId);
   const rename = async () => {
     if (!player) return;
@@ -211,7 +214,7 @@ export function PlayerCard({ data, playerId, onClose, onOpenPlayer, onOpenMatch,
             </div>
             {inline ? null : <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)', fontSize: 22, padding: 4, lineHeight: 1 }}>✕</button>}
           </div>
-          <button type="button" className="btn btn-secondary btn-sm player-wrap-trigger" onClick={() => setWrapOpen(true)}>✨ Vedi Wrap passata stagione</button>
+          {wrapAccess.allowed ? <button type="button" className={`btn btn-secondary btn-sm player-wrap-trigger${wrapAccess.premium ? ' premium-gold-edge' : ''}`} onClick={() => setWrapOpen(true)}>✨ Vedi Wrap passata stagione{wrapAccess.premium ? <PremiumBadge /> : null}</button> : null}
           <div id="match-modal-body">
             {canEdit ? (
               <div className="admin-only admin-block"><PlayerEditTop data={data} player={player} weightRow={weightRow} /></div>
@@ -250,7 +253,7 @@ export function PlayerCard({ data, playerId, onClose, onOpenPlayer, onOpenMatch,
         <PlayerPagelleDialog data={statsData} player={player} scopeLabel={period?.label} focusId={pagelleOpen.focus} onClose={() => setPagelleOpen(null)} onOpenMatch={onOpenMatch} />
       ) : null}
       {galleryOpen ? <PlayerPhotoGallery data={data} playerId={player.id} name={player.name} canManage={false} onClose={() => setGalleryOpen(false)} /> : null}
-      {wrapOpen ? <PlayerWrapDialog playerId={player.id} name={player.name} photo={photoUrl(data.photos[player.id])} photos={data.photos} wrap={wrap} textVersion={data.textVersion} onClose={() => setWrapOpen(false)} /> : null}
+      {wrapOpen && wrapAccess.allowed ? <PlayerWrapDialog playerId={player.id} name={player.name} photo={photoUrl(data.photos[player.id])} photos={data.photos} wrap={wrap} textVersion={data.textVersion} onClose={() => setWrapOpen(false)} /> : null}
     </>
   );
 }

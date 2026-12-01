@@ -12,6 +12,7 @@ import { useMyPlayer, usePendingClaims } from '../../data/claims';
 import { useAdminRequests, useMyLeagues, useIsSuperAdmin } from '../../data/leagues';
 import { pendingRatings } from '../../domain/matches';
 import { premiumDate, useMyPremium } from '../../data/premium';
+import { useFeatureAccess } from '../../data/features';
 
 export type Panel =
   | 'create-league' | 'join-league' | 'members' | 'invites' | 'claims' | 'merge' | 'league-settings' | 'admin-proposals'
@@ -49,6 +50,7 @@ export function MenuDrawer({ data, onClose, covered = false, onOpenPanel, onGoSe
   const leagues = useMyLeagues(user?.id ?? null);
   const superQ = useIsSuperAdmin(user?.id ?? null);
   const premium = useMyPremium(user?.id ?? null);
+  const wrapAccess = useFeatureAccess('wrap');
   const isSuper = superQ.data === true;
   const claims = usePendingClaims(lid, isAdmin);
   const proposals = useAdminRequests(lid, isOwner);
@@ -153,7 +155,7 @@ export function MenuDrawer({ data, onClose, covered = false, onOpenPanel, onGoSe
           {data ? (
             <>
               <div className="menu-sec">Giocatori</div>
-              <Item icon="⚽" title="Giocatori" sub="confronto, coppie, albo, record e Wrap" onClick={() => open('players-hub')} id="menu-players" />
+              <Item icon="⚽" title="Giocatori" sub={wrapAccess.allowed ? 'confronto, coppie, albo, record e Wrap' : 'confronto, coppie, albo e record'} onClick={() => open('players-hub')} id="menu-players" />
             </>
           ) : null}
 

@@ -28,18 +28,21 @@ import { wrapTheme } from '../../domain/wrapTheme';
 import { PlayerWrapDialog } from '../player/PlayerWrapDialog';
 import { leagueWrap } from '../../domain/leagueWrap';
 import { LeagueWrapDialog } from '../leagueWrap/LeagueWrapDialog';
+import { useFeatureAccess } from '../../data/features';
 
 const TEAM_NAME = { A: '🔵 Blu', B: '⚪ Bianchi' } as const;
 
 /** Punto di accesso al LEGA WRAPPED: negli stessi giorni del Wrap personale (fine stagione). */
 function LeagueWrapBanner({ data }: { data: LeagueData }) {
   const [open, setOpen] = useState(false);
+  const access = useFeatureAccess('wrap');
   const season = wrapBannerSeason();
-  const wrap = useMemo(() => season ? leagueWrap(data.dataset, data.league.id, season.key, { rosterIds: data.rosterIds }) : null,
-    [data.dataset, data.league.id, data.rosterIds, season?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wrap = useMemo(() => season && access.allowed ? leagueWrap(data.dataset, data.league.id, season.key, { rosterIds: data.rosterIds }) : null,
+    [data.dataset, data.league.id, data.rosterIds, season?.key, access.allowed]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!season || !wrap?.numbers.matches) return null;
   return <>
-    <button type="button" className={`profile-wrap-banner player-wrap-${wrapTheme(season.start)}`} onClick={() => setOpen(true)}>
+    <button type="button" className={`profile-wrap-banner player-wrap-${wrapTheme(season.start)}${access.premium ? ' premium-gold-edge' : ''}`} onClick={() => setOpen(true)}>
+      {access.premium ? <i className="tile-premium-tag" aria-label="Premium">Premium</i> : null}
       <span className="profile-wrap-banner-mark" aria-hidden="true">LW</span>
       <span className="profile-wrap-banner-copy"><strong>LEGA WRAPPED {season.label}</strong><small>Premi, record e sfottò di tutta la lega</small></span>
       <span className="profile-wrap-banner-arrow" aria-hidden="true">Apri ›</span>
@@ -50,11 +53,13 @@ function LeagueWrapBanner({ data }: { data: LeagueData }) {
 
 function SeasonWrapBanner({ data, player }: { data: LeagueData; player: { id: string; name: string } }) {
   const [open, setOpen] = useState(false);
+  const access = useFeatureAccess('wrap');
   const season = wrapBannerSeason();
-  const wrap = season ? playerWrap(data.dataset, player, data.albo, undefined, data.aliases?.[player.id], season.key) : null;
+  const wrap = season && access.allowed ? playerWrap(data.dataset, player, data.albo, undefined, data.aliases?.[player.id], season.key) : null;
   if (!season || !wrap?.timeline.length) return null;
   return <>
-    <button type="button" className={`profile-wrap-banner player-wrap-${wrapTheme(season.start)}`} onClick={() => setOpen(true)}>
+    <button type="button" className={`profile-wrap-banner player-wrap-${wrapTheme(season.start)}${access.premium ? ' premium-gold-edge' : ''}`} onClick={() => setOpen(true)}>
+      {access.premium ? <i className="tile-premium-tag" aria-label="Premium">Premium</i> : null}
       <span className="profile-wrap-banner-mark" aria-hidden="true">CL</span>
       <span className="profile-wrap-banner-copy"><strong>Il tuo Wrap {season.label}</strong><small>La tua stagione, partita dopo partita</small></span>
       <span className="profile-wrap-banner-arrow" aria-hidden="true">Apri ›</span>

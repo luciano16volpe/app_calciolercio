@@ -27,3 +27,13 @@ test('solo il super amministratore cambia modalità; beta è visibile soltanto a
   expect((await db.query("select feature from my_feature_modes() where feature='couples'")).rows).toEqual([]);
   expect((await db.query<{ allowed: boolean }>("select feature_allowed('couples') as allowed")).rows[0]?.allowed).toBe(false);
 });
+
+test('il Wrap è Premium: chi non ha Premium lo vede come Premium ma non può aprirlo', async () => {
+  await db.exec(`reset role; select set_config('request.jwt.claim.sub','${user}',false); set role authenticated`);
+  expect((await db.query("select feature, mode, allowed from my_feature_modes() where feature='wrap'")).rows)
+    .toEqual([{ feature: 'wrap', mode: 'premium', allowed: false }]);
+  await db.exec(`reset role; insert into account_premium(user_id, expires_at) values ('${user}', now() + interval '1 month');
+    select set_config('request.jwt.claim.sub','${user}',false); set role authenticated`);
+  expect((await db.query<{ allowed: boolean }>("select feature_allowed('wrap') as allowed")).rows[0]?.allowed).toBe(true);
+  await db.exec('reset role');
+});

@@ -83,9 +83,9 @@ export function ShellPanels({ panel, data, closePanel, leave, setPanel, go, open
       {data && panel === 'couples' ? <FeatureBoundary feature="couples" onClose={() => setPanel('players-hub')}><CouplesPanel data={data} onClose={() => setPanel('players-hub')} onOpenPlayer={(id) => { leave(); openPlayer(id); }} onOpenMatch={(id) => { leave(); openMatch(id); }} /></FeatureBoundary> : null}
       {data && panel === 'albo' ? <FeatureBoundary feature="albo" onClose={() => setPanel('players-hub')}><AlboPanel data={data} onClose={() => setPanel('players-hub')} onOpenPlayer={(id) => { leave(); openPlayer(id); }} onOpenMatch={(id) => { leave(); openMatch(id); }} /></FeatureBoundary> : null}
       {data && panel === 'records' ? <FeatureBoundary feature="records" onClose={() => setPanel('players-hub')}><RecordsPanel data={data} onClose={() => setPanel('players-hub')} onOpenPlayer={(id) => { leave(); openPlayer(id); }} onOpenMatch={(id) => { leave(); openMatch(id); }} /></FeatureBoundary> : null}
-      {data && panel === 'wrap' ? <Suspense fallback={<LoadingIndicator />}>
+      {data && panel === 'wrap' ? <FeatureBoundary feature="wrap" onClose={() => setPanel('players-hub')}><Suspense fallback={<LoadingIndicator />}>
         <WrapArchivePanel key={data.league.id} data={data} onClose={() => setPanel('players-hub')} />
-      </Suspense> : null}
+      </Suspense></FeatureBoundary> : null}
       {data && panel === 'bench' ? <BenchPanel data={data} onClose={closeLeagueAdmin} /> : null}
       {data && panel === 'pending' ? <PendingPanel data={data} onClose={closePanel} onOpenMatch={openMatch} /> : null}
       {data && panel === 'league-settings' ? <LeagueSettingsPanel data={data} onClose={closePanel} /> : null}
