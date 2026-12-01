@@ -142,12 +142,14 @@ const balanceOf = (n: PlayerNumbers | undefined): CopyContext => !n ? null : n.W
 
 interface Built { awards: WrapAward[]; rankings: Map<string, Array<Entry & { position: number }>> }
 
-export function leagueWrap(data: Dataset, leagueId: string, seasonKey: string, options: { rosterIds?: string[]; today?: string } = {}): LeagueWrap | null {
+export function leagueWrap(data: Dataset, leagueId: string, seasonKey: string, options: { rosterIds?: string[]; today?: string; /** solo questi giocatori (collegati a un account) ricevono premi, schede e menzioni */ linkedIds?: string[] } = {}): LeagueWrap | null {
   const season = data.matches.map((m) => seasonOf(m.date)).find((s) => s?.key === seasonKey) ?? null;
   if (!season) return null;
   const today = options.today ?? new Date().toISOString().slice(0, 10);
   const matches = seasonMatches(data, season);
-  const lines = playerLines(data, season, matches, options.rosterIds);
+  const allLines = playerLines(data, season, matches, options.rosterIds);
+  const linked = options.linkedIds ? new Set(options.linkedIds) : null;
+  const lines = linked ? allLines.filter((l) => l.id !== null && linked.has(l.id)) : allLines;
   const nums = new Map(lines.map((l) => [l.key, playerNumbers(l)]));
   const ctx: WrapContext = { lines, nums, matches };
   const nameOf = (k: string) => lines.find((l) => l.key === k)?.name ?? k.replace(/^name:/, '');
@@ -203,7 +205,8 @@ export function leagueWrap(data: Dataset, leagueId: string, seasonKey: string, o
   });
   return {
     leagueId, season, status: seasonStatus(season, today), computedOn: today, catalogVersion: T.catalogVersion,
-    numbers: leagueNumbers(ctx, seedBase, season.ord), sections, awards, allAwards: built.awards, records, allRecords, cards, hasPairs, highlights, ceremony,
+    // I totali della lega (gol, assist, partite) restano quelli veri, anche con chi non ha un account.
+    numbers: leagueNumbers({ ...ctx, lines: allLines }, seedBase, season.ord), sections, awards, allAwards: built.awards, records, allRecords, cards, hasPairs, highlights, ceremony,
     ceremonyIntro: pickCopy(WRAP_COPY.CEREMONY_OPEN, `${seedBase}|CEREMONY`, null),
   };
 }

@@ -216,4 +216,16 @@ describe('LEGA WRAPPED', () => {
     expect(w.numbers.matches).toBe(6);
     expect(award(w, 'BOX_MONSTER')!.winners[0]!.value).toBe(2);
   });
+
+  test('chi non è collegato a un account non compare: niente premi, schede, coppie o classifiche; i totali restano veri', () => {
+    const games = season();
+    const all = leagueWrap(dataset(games), 'lega-1', SEASON, { today: '2026-12-31' })!;
+    const w = leagueWrap(dataset(games), 'lega-1', SEASON, { today: '2026-12-31', linkedIds: ['reg1', 'reg2', 'reg4'] })!;
+    const shown = new Set(['reg1', 'reg2', 'reg4']);
+    expect(w.cards.map((c) => c.key).sort()).toEqual(['reg1', 'reg2', 'reg4']);
+    for (const a of [...w.allAwards, ...w.allRecords]) {
+      for (const k of [...a.winners.flatMap((x) => x.keys), ...a.ranking.flatMap((r) => r.keys)]) expect(shown.has(k), a.id + ' ' + k).toBe(true);
+    }
+    expect(w.numbers).toEqual(all.numbers);
+  });
 });

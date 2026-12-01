@@ -1447,6 +1447,12 @@ export type Database = {
         }[]
       }
       player_visible: { Args: { p: string }; Returns: boolean }
+      league_linked_players: {
+        Args: { l: string }
+        Returns: {
+          player_id: string
+        }[]
+      }
       players_unclaimed: {
         Args: { l: string }
         Returns: {

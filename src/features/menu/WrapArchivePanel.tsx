@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Sheet } from '../../app/Sheet';
 import { useMyPlayerIn } from '../../app/useMyPlayerIn';
+import { useLinkedPlayers } from '../../data/claims';
 import { photoUrl, type LeagueData } from '../../data/queries';
 import { leagueWrap } from '../../domain/leagueWrap';
 import { hasScore } from '../../domain/matches';
@@ -19,6 +20,8 @@ export function WrapArchivePanel({ data, onClose }: { data: LeagueData; onClose:
   const me = useMyPlayerIn(data);
   const { seasons } = useSeasonScope(data);
   const today = todayRome();
+  // Solo i giocatori collegati a un account hanno il Wrap e compaiono nel LEGA WRAPPED.
+  const linked = useLinkedPlayers(data.league.id).data;
   const [scope, setScope] = useState<Scope>('player');
   const [playerId, setPlayerId] = useState<string>();
   const [seasonKey, setSeasonKey] = useState<string>();
@@ -43,16 +46,17 @@ export function WrapArchivePanel({ data, onClose }: { data: LeagueData; onClose:
   }, [data.dataset, seasons, today]);
   const participants = useMemo(() => {
     const ids = new Set([...archive.values()].flatMap((entry) => [...entry.players.keys()]));
-    return data.dataset.players.filter((player) => ids.has(player.id)).sort((a, b) => a.name.localeCompare(b.name, 'it'));
-  }, [archive, data.dataset.players]);
+    const accounts = new Set(linked ?? []);
+    return data.dataset.players.filter((player) => ids.has(player.id) && accounts.has(player.id)).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+  }, [archive, data.dataset.players, linked]);
   const player = participants.find((candidate) => candidate.id === (playerId ?? me?.id));
 
   const personal = useMemo(() => scope === 'player' && seasonKey && player && archive.get(seasonKey)?.players.has(player.id)
     ? playerWrap(data.dataset, player, data.albo, today, data.aliases?.[player.id], seasonKey)
     : null, [archive, data.albo, data.aliases, data.dataset, player, scope, seasonKey, today]);
-  const league = useMemo(() => scope === 'league' && seasonKey && archive.has(seasonKey)
-    ? leagueWrap(data.dataset, data.league.id, seasonKey, { rosterIds: data.rosterIds, today })
-    : null, [archive, data.dataset, data.league.id, data.rosterIds, scope, seasonKey, today]);
+  const league = useMemo(() => scope === 'league' && seasonKey && linked && archive.has(seasonKey)
+    ? leagueWrap(data.dataset, data.league.id, seasonKey, { rosterIds: data.rosterIds, today, linkedIds: linked })
+    : null, [archive, data.dataset, data.league.id, data.rosterIds, linked, scope, seasonKey, today]);
 
   const showingSeason = !!(league || personal);
   const closeSeason = () => setSeasonKey(undefined);

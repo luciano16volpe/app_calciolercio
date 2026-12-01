@@ -292,7 +292,7 @@ export function pairEntries(ctx: WrapContext): Record<string, Entry[]> {
     for (const x of m.teamA) for (const y of m.teamB) {
       for (const [p, q] of [[x, y], [y, x]] as const) {
         const ap = appOf.get(`${m.id}|${p}`);
-        if (!ap) continue;
+        if (!ap || !appOf.has(`${m.id}|${q}`)) continue;
         const rec = rivals.get(`${p}|${q}`) ?? { n: 0, w: 0, l: 0 };
         rec.n++;
         if (ap.result === 'W') rec.w++;

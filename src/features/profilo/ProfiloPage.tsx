@@ -9,7 +9,7 @@ import { Palloni } from '../../app/Palloni';
 import { useConfirm } from '../../app/Dialogs';
 import { setSelectedLeague } from '../../app/league';
 import { useToast } from '../../app/Toast';
-import { MY_PLAYER_KEY, useMyPlayer } from '../../data/claims';
+import { MY_PLAYER_KEY, useLinkedPlayers, useMyPlayer } from '../../data/claims';
 import { leaveLeague, MY_LEAGUES_KEY, useMyLeagues } from '../../data/leagues';
 import { LEAGUE_QUERY_KEY, photoUrl, type LeagueData } from '../../data/queries';
 import { formatDate, formatTime } from '../../domain/format';
@@ -37,8 +37,9 @@ function LeagueWrapBanner({ data }: { data: LeagueData }) {
   const [open, setOpen] = useState(false);
   const access = useFeatureAccess('wrap');
   const season = wrapBannerSeason();
-  const wrap = useMemo(() => season && access.allowed ? leagueWrap(data.dataset, data.league.id, season.key, { rosterIds: data.rosterIds }) : null,
-    [data.dataset, data.league.id, data.rosterIds, season?.key, access.allowed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const linked = useLinkedPlayers(data.league.id).data;
+  const wrap = useMemo(() => season && access.allowed && linked ? leagueWrap(data.dataset, data.league.id, season.key, { rosterIds: data.rosterIds, linkedIds: linked }) : null,
+    [data.dataset, data.league.id, data.rosterIds, season?.key, access.allowed, linked]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!season || !wrap?.numbers.matches) return null;
   return <>
     <button type="button" className={`profile-wrap-banner player-wrap-${wrapTheme(season.start)}${access.premium ? ' premium-gold-edge' : ''}`} onClick={() => setOpen(true)}>

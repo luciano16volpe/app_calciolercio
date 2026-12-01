@@ -61,6 +61,18 @@ export function useUnclaimed(leagueId: string | undefined, enabled: boolean) {
   return useQuery({ queryKey: [...UNCLAIMED_KEY, leagueId], queryFn: () => fetchUnclaimed(leagueId as string), enabled: enabled && !!leagueId, retry: false });
 }
 
+/** Giocatori della lega collegati a un account: solo loro hanno il Wrap e compaiono nel LEGA WRAPPED. */
+export function useLinkedPlayers(leagueId: string | undefined) {
+  return useQuery({
+    queryKey: ['linked-players', leagueId], enabled: !!leagueId, staleTime: 5 * 60_000, retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('league_linked_players', { l: leagueId as string });
+      if (error) throw friendly(error.message);
+      return (data ?? []).map((r) => r.player_id);
+    },
+  });
+}
+
 export interface PendingClaim {
   id: string;
   playerName: string;

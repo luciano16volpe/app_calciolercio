@@ -26,6 +26,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { adminRenamePlayer } from '../../data/mutations';
 import { LEAGUE_QUERY_KEY } from '../../data/queries';
 import { useFeatureAccess } from '../../data/features';
+import { useLinkedPlayers } from '../../data/claims';
 import { PremiumBadge } from '../../app/premium';
 
 function Avatar({ player, photo }: { player: Player; photo: string | null }) {
@@ -142,6 +143,7 @@ export function PlayerCard({ data, playerId, onClose, onOpenPlayer, onOpenMatch,
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [wrapOpen, setWrapOpen] = useState(false);
   const wrapAccess = useFeatureAccess('wrap');
+  const linked = useLinkedPlayers(data.league.id).data;
   const player = dataset.players.find((p) => p.id === playerId);
   const rename = async () => {
     if (!player) return;
@@ -214,7 +216,8 @@ export function PlayerCard({ data, playerId, onClose, onOpenPlayer, onOpenMatch,
             </div>
             {inline ? null : <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)', fontSize: 22, padding: 4, lineHeight: 1 }}>✕</button>}
           </div>
-          {wrapAccess.allowed ? <button type="button" className={`btn btn-secondary btn-sm player-wrap-trigger${wrapAccess.premium ? ' premium-gold-edge' : ''}`} onClick={() => setWrapOpen(true)}>✨ Vedi Wrap passata stagione{wrapAccess.premium ? <PremiumBadge /> : null}</button> : null}
+          {/* Nel mio profilo il Wrap si apre dal riquadro di fine stagione; solo chi ha un account ha il Wrap. */}
+          {wrapAccess.allowed && !inline && linked?.includes(player.id) ? <button type="button" className={`btn btn-secondary btn-sm player-wrap-trigger${wrapAccess.premium ? ' premium-gold-edge' : ''}`} onClick={() => setWrapOpen(true)}>✨ Vedi Wrap passata stagione{wrapAccess.premium ? <PremiumBadge /> : null}</button> : null}
           <div id="match-modal-body">
             {canEdit ? (
               <div className="admin-only admin-block"><PlayerEditTop data={data} player={player} weightRow={weightRow} /></div>
