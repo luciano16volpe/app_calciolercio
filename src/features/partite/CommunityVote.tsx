@@ -11,11 +11,35 @@ import type { Match, Rating } from '../../domain/types';
 
 const fmtVote = (rating: number) => Number(rating).toFixed(1).replace('.', ',');
 
+/** Voti espressi divisi per squadra (Blu, poi Bianchi, nell'ordine della formazione). */
+function VoteTeams({ rows, finals, match }: { rows: CommunityVoteDetail[]; finals?: Map<string, number>; match?: Match }) {
+  if (!match) return <VoteGroups rows={rows} finals={finals} />;
+  const teams = [
+    { side: 'blue', label: 'Blu', names: normalizeTeam(match.teamA).map((p) => p.name) },
+    { side: 'white', label: 'Bianchi', names: normalizeTeam(match.teamB).map((p) => p.name) },
+  ];
+  const known = new Set(teams.flatMap((t) => t.names));
+  const others = rows.filter((r) => !known.has(r.target_name));
+  return <>
+    {teams.map((team) => {
+      const teamRows = rows.filter((r) => team.names.includes(r.target_name));
+      return teamRows.length ? <section key={team.side} className={`vote-team vote-team-${team.side}`} style={{ marginTop: 10 }}>
+        <h3 className="vote-team-heading"><span className="vote-team-dot" /> Squadra {team.label}</h3>
+        <VoteGroups rows={teamRows} finals={finals} order={team.names} />
+      </section> : null;
+    })}
+    {others.length ? <section className="vote-team" style={{ marginTop: 10 }}>
+      <h3 className="vote-team-heading">Altri giocatori</h3>
+      <VoteGroups rows={others} finals={finals} />
+    </section> : null}
+  </>;
+}
+
 /** Voti espressi raggruppati per giocatore: chi ha votato e che voto ha dato. */
-function VoteGroups({ rows, finals }: { rows: CommunityVoteDetail[]; finals?: Map<string, number> }) {
+function VoteGroups({ rows, finals, order }: { rows: CommunityVoteDetail[]; finals?: Map<string, number>; order?: string[] }) {
   const groups = new Map<string, CommunityVoteDetail[]>();
   for (const row of rows) groups.set(row.target_name, [...(groups.get(row.target_name) ?? []), row]);
-  const list = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'it'));
+  const list = [...groups.entries()].sort(([a], [b]) => order ? order.indexOf(a) - order.indexOf(b) : a.localeCompare(b, 'it'));
   return <div className="vote-groups" style={{ display: 'grid', gap: 8, marginTop: 8 }}>
     {list.map(([target, votes]) => <section key={target} className="vote-group" style={{ border: '1px solid var(--gray3)', borderRadius: 'var(--radius-sm)', padding: '8px 10px', background: 'var(--gray)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -36,7 +60,7 @@ function VoteGroups({ rows, finals }: { rows: CommunityVoteDetail[]; finals?: Ma
   </div>;
 }
 
-function VoteDetails({ matchId, autoOpen = false, ratings }: { matchId: string; autoOpen?: boolean; ratings?: Rating[] }) {
+function VoteDetails({ matchId, match, autoOpen = false, ratings }: { matchId: string; match?: Match; autoOpen?: boolean; ratings?: Rating[] }) {
   const [open, setOpen] = useState(autoOpen);
   const [loading, setLoading] = useState(autoOpen);
   const [rows, setRows] = useState<CommunityVoteDetail[] | null>(null);
@@ -66,7 +90,7 @@ function VoteDetails({ matchId, autoOpen = false, ratings }: { matchId: string; 
       {loading ? <p>Caricamento voti…</p> : null}
       {error ? <p role="alert">Impossibile caricare i voti: {error}</p> : null}
       {rows && !rows.length ? <p>Nessun voto espresso.</p> : null}
-      {rows?.length ? <VoteGroups rows={rows} finals={ratings ? new Map(ratings.flatMap((r) => { const v = validVote(r.rating); return r.player && v != null ? [[r.player, v] as [string, number]] : []; })) : undefined} /> : null}
+      {rows?.length ? <VoteTeams rows={rows} match={match} finals={ratings ? new Map(ratings.flatMap((r) => { const v = validVote(r.rating); return r.player && v != null ? [[r.player, v] as [string, number]] : []; })) : undefined} /> : null}
     </div> : null}
   </div>;
 }
@@ -169,7 +193,7 @@ export function CommunityVoteControls({ match, state, canEdit, userId }: {
     </p> : null}
     {state.can_reopen ? <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => void reopen()}>🔓 Riapri votazione</button> : null}
     {state.enabled ? <AdminVoteProgress matchId={match.id} isOpen={state.is_open} /> : null}
-    {state.enabled ? <VoteDetails matchId={match.id} /> : null}
+    {state.enabled ? <VoteDetails matchId={match.id} match={match} /> : null}
   </section>;
 }
 
@@ -308,7 +332,7 @@ export function CommunityVoteModal({ match, ratings, onClose }: { match: Match |
             </div>
           </section> : null)}
         </> : <p className="vote-modal-message">{state.is_open ? 'Può votare solo chi ha partecipato alla partita.' : state.closed_early_at ? `La votazione è stata chiusa in anticipo${state.closed_early_by_name ? ` da ${state.closed_early_by_name}` : ''}.` : state.finalized ? 'La votazione è chiusa: le medie sono pubblicate.' : 'La votazione non è disponibile per questa partita.'}</p>}
-        {state?.finalized && (state.has_premium || state.can_reopen) ? <VoteDetails matchId={match.id} autoOpen ratings={ratings ?? []} /> : null}
+        {state?.finalized && (state.has_premium || state.can_reopen) ? <VoteDetails matchId={match.id} match={match} autoOpen ratings={ratings ?? []} /> : null}
       </div>
       {state?.can_vote && state.has_premium ? <div className="vote-modal-footer">
         <span>{savedCount ? `${savedCount} ${savedCount === 1 ? 'voto già salvato' : 'voti già salvati'}` : 'Nessun voto salvato'}{changedCount ? ` · ${changedCount} da salvare` : ''}</span>
