@@ -138,6 +138,17 @@ function PgtView({ tit, desc, editorRating, source }: { tit: string; desc: strin
   );
 }
 
+/** Solo il titolo della pagella, senza descrizione (quadro riassuntivo della partita). */
+function PgtTitle({ tit, source }: { tit: string; source: string }) {
+  if (!tit) return null;
+  return (
+    <div className="pgt-view pgt-view-title">
+      <small className="pgt-source">{source}</small>
+      <div className="pgt-title">«{tit}»</div>
+    </div>
+  );
+}
+
 /** Cosa si può fare sui campi di un giocatore quando la scheda è in modifica. */
 export interface FieldEditor {
   get: (key: string) => PlayerFields;
@@ -261,8 +272,8 @@ function MatchOverview({ m, ratings }: { m: Match; ratings: Rating[] }) {
               [rating?.autogol, '🙃', 'Autogol'], [rating?.rigoriSbagliati, '❌', 'Rigori sbagliati'],
               [rating?.meta, '🚀', 'Meta'],
             ] as const;
-            const title = rating?.titolo ? String(rating.titolo) : '';
-            const desc = rating?.notes ? String(rating.notes) : '';
+            const title = rating?.titolo ? String(rating.titolo).trim() : '';
+            const communityTitle = rating?.communityTitle ? String(rating.communityTitle).trim() : '';
             return <div className="match-overview-player" key={player.id ?? `${player.name}-${index}`}>
               <div className="match-overview-player-top"><strong>{m.goalkeeperIds?.includes(player.id ?? '') ? '🧤 ' : ''}{player.name}</strong><div className="match-overview-votes">
                 {vote !== null ? <span className="match-overview-vote-community" title="Media dei votanti">Votanti {String(vote).replace('.', ',')}</span> : null}
@@ -271,8 +282,9 @@ function MatchOverview({ m, ratings }: { m: Match; ratings: Rating[] }) {
               {stats.some(([value]) => (number(value) ?? 0) > 0) ? <div className="match-overview-stats">
                 {stats.map(([value, icon, label]) => (number(value) ?? 0) > 0 ? <span key={label} title={label}>{icon} {value}</span> : null)}
               </div> : null}
-              <PgtView tit={String(rating?.communityTitle ?? '')} desc={String(rating?.communityDescription ?? '')} editorRating="" source="Votanti" />
-              <PgtView tit={title} desc={desc} editorRating="" source="Redazione" />
+              {/* Nel riepilogo solo il titolo: la descrizione resta nelle pagelle del giocatore e nel testo 📜 Pagelle. */}
+              <PgtTitle tit={communityTitle} source="Votanti" />
+              <PgtTitle tit={title} source="Redazione" />
             </div>;
           })}
         </div>;
