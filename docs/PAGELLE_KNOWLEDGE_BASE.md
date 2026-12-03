@@ -13,7 +13,7 @@ Ogni giocatore, in ogni partita, può avere due "pagelle" diverse, mostrate sepa
 |---|---|---|
 | Chi scrive il voto | L'admin (o il pagellista) | I compagni che hanno giocato, a voto segreto |
 | Chi scrive titolo e descrizione | La Redazione, **a mano** (o importati da WhatsApp) | **Automatici**, scelti dall'app con le regole qui sotto |
-| Dove si vede | Titolo e descrizione nelle pagelle del giocatore e nel testo 📜 Pagelle, firma «Redazione <nome>»; nel quadro riassuntivo della partita **solo il titolo** | «Votanti · «Titolo»» nel quadro riassuntivo della partita (solo titolo), nell'immagine Riepilogo, nelle pagelle del giocatore e nel testo WhatsApp |
+| Dove si vede | Titolo e descrizione nelle pagelle del giocatore e nel testo 📜 Pagelle, firma «Redazione <nome>»; nel quadro riassuntivo della partita **non compare** | «Votanti · «Titolo»» nell'immagine Riepilogo, nelle pagelle del giocatore e nel testo WhatsApp |
 
 **Non esiste una formula che scrive i testi della Redazione**: sono liberi (titolo max 60 caratteri,
 descrizione max 2000, con *grassetto* e _corsivo_ stile WhatsApp). Le regole automatiche valgono solo

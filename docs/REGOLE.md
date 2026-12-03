@@ -222,7 +222,7 @@ Le decisioni recenti dell'utente prevalgono sulle descrizioni delle fasi inizial
 - Priorità esplicite per regola; a parità vince l'ID più basso. Mai una variante di un altro esito. Scelta della variante stabile (niente casualità).
 - Correzione del risultato o cambio di squadra dopo la finalizzazione: titolo e descrizione si ricalcolano insieme. I titoli già assegnati prima del catalogo v2 non vengono riscritti.
 - **Niente doppioni nella stessa partita** (dicembre 2026): si assegnano i titoli in ordine di voto dei votanti (più alto prima, a parità l'ID del giocatore). Un titolo già dato a un altro giocatore della partita è escluso: si passa alla regola vera successiva; se tutte le regole vere hanno il testo principale occupato, si usa un testo libero in più (le fasce di voto R001–R010 hanno 5 testi per esito, le altre regole 1). Solo se non resta nulla di libero il titolo si ripete. Catalogo: 420 coppie titolo-descrizione. Le partite già votate: cambiati solo i doppioni (`20270125000000_titoli_diversi_stessa_partita.sql`).
-- Nel quadro riassuntivo della partita si vede solo il titolo (Votanti e Redazione), senza descrizione.
+- Nel quadro riassuntivo della partita la pagella non compare (né titolo né descrizione): solo nomi, voti e statistiche.
 
 ## LEGA WRAPPED (riepilogo di stagione della lega)
 - Codice: `src/domain/leagueWrap/` (aggregazione `model.ts`, regole `awards.ts`, soglie `thresholds.ts`, motore `index.ts`, testi `copy/`). Schermata: `src/features/leagueWrap/LeagueWrapDialog.tsx`, aperta dal banner «LEGA WRAPPED» del Profilo negli stessi giorni del Wrap personale.
