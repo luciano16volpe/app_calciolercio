@@ -18,8 +18,6 @@ export interface SummaryRow {
   ag: number;
   mt: number;
   rs: number;
-  tit: string;
-  communityTitle: string;
 }
 
 export interface SummaryInput {
@@ -55,8 +53,6 @@ export function summaryInput(data: Dataset, m: Match, editor?: string): SummaryI
           ag: r ? parseInt(r.autogol as string) || 0 : 0,
           mt: r ? parseInt(r.meta as string) || 0 : 0,
           rs: r ? parseInt(r.rigoriSbagliati as string) || 0 : 0,
-          tit: r && r.titolo ? String(r.titolo).trim() : '',
-          communityTitle: r && r.communityTitle ? String(r.communityTitle).trim() : '',
         };
       })
       .sort((x, y) => (y.v ?? -1) - (x.v ?? -1) || x.name.localeCompare(y.name)); // miglior voto per primo
@@ -83,10 +79,9 @@ export function drawSummary(s: SummaryInput, pitch?: HTMLImageElement): HTMLCanv
   const pitchH = pitch ? Math.round(pitchW * pitch.naturalHeight / pitch.naturalWidth) : 0;
   const pitchY = hlY + hlH + 44;
   const tbY = pitch ? pitchY + pitchH + 22 : hlY + hlH + 22, tbH = 58; // riquadri delle squadre
-  const anyTit = [...tA, ...tB].some((p) => p.tit || p.communityTitle);
-  const bothTitles = [...tA, ...tB].some((p) => p.tit && p.communityTitle);
   const anyKeeper = [...tA, ...tB].some((p) => p.fixedGoalkeeper || p.goalkeeperRole);
-  const rowH = (anyTit ? 86 : 64) + (bothTitles ? 20 : 0) + (anyKeeper ? 18 : 0), rowsY = tbY + tbH + 10;
+  // Niente titoli delle pagelle nell'immagine: solo nome, voti e statistiche.
+  const rowH = 64 + (anyKeeper ? 18 : 0), rowsY = tbY + tbH + 10;
   const bodyRows = Math.max(tA.length, tB.length);
   const H = rowsY + bodyRows * rowH + 56;
   const { canvas, ctx } = newShareCanvas(W, H);
@@ -200,24 +195,13 @@ export function drawSummary(s: SummaryInput, pitch?: HTMLImageElement): HTMLCanv
         ctx.font = SHARE_FONT('700 13px');
         ctx.fillText(keeperLabel, x + 16, y + 44);
       }
-      if (p.tit) {
-        ctx.fillStyle = '#f2c94c';
-        ctx.font = SHARE_FONT('italic 700 16px');
-        ctx.fillText(fitText(ctx, '«' + p.tit + '»', colW - 150), x + 16, y + (keeperLabel ? 65 : 48));
-      }
-      if (p.communityTitle) {
-        ctx.fillStyle = '#75b9ee';
-        ctx.font = SHARE_FONT('700 15px');
-        ctx.fillText(fitText(ctx, 'Votanti · «' + p.communityTitle + '»', colW - 150), x + 16,
-          y + (keeperLabel ? 65 : 48) + (p.tit ? 19 : 0));
-      }
       const chips = [p.g ? `⚽ ${p.g}` : '', p.a ? `🅰️ ${p.a}` : '', p.ag ? `🙃 ${p.ag}` : '', p.rs ? `❌ ${p.rs}` : '', p.mt ? `🚀 ${p.mt}` : '']
         .filter(Boolean)
         .join('   ');
       if (chips) {
         ctx.fillStyle = C.SUB;
         ctx.font = SHARE_FONT('600 15px');
-        ctx.fillText(fitText(ctx, chips, colW - 150), x + 16, y + (anyTit ? (keeperLabel ? 86 : 70) + (p.tit && p.communityTitle ? 20 : 0) : (keeperLabel ? 64 : 46)));
+        ctx.fillText(fitText(ctx, chips, colW - 150), x + 16, y + (keeperLabel ? 64 : 46));
       }
       ctx.textAlign = 'right';
       ctx.font = SHARE_FONT('800 15px');
