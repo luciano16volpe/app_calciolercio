@@ -12,6 +12,10 @@ export interface CommunityVoteState {
   can_vote: boolean;
   /** solo l'admin della lega, finché la votazione è aperta */
   can_close: boolean;
+  /** solo l'admin, finché la votazione è aperta e ha una scadenza: sposta la chiusura di 4 ore */
+  can_postpone: boolean;
+  /** ore di posticipo già aggiunte dall'admin */
+  postponed_hours: number;
   /** solo l'admin: la votazione è chiusa (o scaduta) e si può riaprire */
   can_reopen: boolean;
   /** riaperta dall'admin: nessuna scadenza, la chiude lui */
@@ -106,6 +110,13 @@ export async function reopenCommunityVoting(matchId: string) {
 export async function closeCommunityVoting(matchId: string) {
   const { error } = await supabase.rpc('close_community_voting', { p_match: matchId });
   if (error) throw error;
+}
+
+/** Sposta la chiusura della votazione di 4 ore (solo admin). Restituisce la nuova scadenza. */
+export async function postponeCommunityVoting(matchId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('postpone_community_voting', { p_match: matchId });
+  if (error) throw error;
+  return data as string;
 }
 
 export async function fetchCommunityVoteDetails(matchId: string): Promise<CommunityVoteDetail[]> {

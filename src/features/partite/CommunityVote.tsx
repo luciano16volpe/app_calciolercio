@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../app/auth';
 import { releaseKeyboard, repairViewport, useConfirm } from '../../app/Dialogs';
 import { useToast } from '../../app/Toast';
-import { closeCommunityVoting, reopenCommunityVoting, communityVoteKey, communityVoteProgressKey, enableCommunityVoting, fetchCommunityVoteDetails, submitCommunityVotes, useCommunityVoteProgress, useCommunityVoteState, type CommunityVoteDetail, type CommunityVoteState } from '../../data/communityVotes';
+import { closeCommunityVoting, postponeCommunityVoting, reopenCommunityVoting, communityVoteKey, communityVoteProgressKey, enableCommunityVoting, fetchCommunityVoteDetails, submitCommunityVotes, useCommunityVoteProgress, useCommunityVoteState, type CommunityVoteDetail, type CommunityVoteState } from '../../data/communityVotes';
 import { LEAGUE_HISTORY_QUERY_KEY, LEAGUE_QUERY_KEY } from '../../data/queries';
 import { formatDate } from '../../domain/format';
 import { normalizeTeam, validVote } from '../../domain/stats';
@@ -270,6 +270,17 @@ export function CommunityVoteModal({ match, ratings, onClose }: { match: Match |
       setClosing(false);
     }
   };
+  const postponeVoting = async () => {
+    if (closing) return;
+    setClosing(true);
+    try {
+      const ends = await postponeCommunityVoting(match.id);
+      void qc.invalidateQueries({ queryKey: communityVoteKey(match.id, user?.id) });
+      toast(`Chiusura posticipata al ${new Date(ends).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}`);
+    } catch (error) {
+      toast('Errore: ' + (error as Error).message);
+    } finally { setClosing(false); }
+  };
   const save = async () => {
     if (!state?.can_vote) return;
     const votes = Object.entries(draft).filter(([, rating]) => Number.isFinite(rating))
@@ -342,9 +353,14 @@ export function CommunityVoteModal({ match, ratings, onClose }: { match: Match |
       </div> : null}
       {state?.can_close || state?.can_reopen ? <div className="vote-modal-admin">
         {state.can_close ? <>
-          <button type="button" id="community-vote-close" className="btn btn-secondary btn-sm admin-close-vote admin-only" disabled={closing || busy} onClick={() => void closeVoting()}>
-            {closing ? 'Chiusura…' : '🔒 Chiudi votazione'}
-          </button>
+          <div className="vote-modal-admin-actions">
+            <button type="button" id="community-vote-close" className="btn btn-secondary btn-sm admin-close-vote admin-only" disabled={closing || busy} onClick={() => void closeVoting()}>
+              {closing ? 'Attendi…' : '🔒 Chiudi votazione'}
+            </button>
+            {state.can_postpone ? <button type="button" id="community-vote-postpone" className="btn btn-secondary btn-sm admin-close-vote admin-only" disabled={closing || busy} onClick={() => void postponeVoting()}>
+              {closing ? 'Attendi…' : '⏰ Postponi chiusura 4h'}
+            </button> : null}
+          </div>
           <small>{until ? `Solo per l’admin. Si chiude anche quando tutti hanno votato, al più tardi il ${until}.` : 'Solo per l’admin. Riaperta: si chiude solo quando la chiudi tu.'}</small>
         </> : <>
           <button type="button" id="community-vote-reopen" className="btn btn-secondary btn-sm admin-only" disabled={closing || busy} onClick={() => void reopenVoting()}>

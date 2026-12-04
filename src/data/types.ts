@@ -1308,6 +1308,7 @@ export type Database = {
       manage_player_photo: { Args: { p_player: string; p_action: string; p_path?: string | null; p_old_path?: string | null }; Returns: string[] }
       close_community_voting: { Args: { p_match: string }; Returns: undefined }
       reopen_community_voting: { Args: { p_match: string }; Returns: undefined }
+      postpone_community_voting: { Args: { p_match: string }; Returns: string }
       wallet_state: { Args: { p_league: string }; Returns: Json }
       wallet_match_receipt: { Args: { p_match: string }; Returns: Json }
       wallet_leaderboard: { Args: { p_league: string; p_season: string }; Returns: Json }
