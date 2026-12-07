@@ -10,7 +10,7 @@ export function FeatureBoundary({ feature, onClose, children }: { feature: Featu
   const features = useFeatures(user?.id ?? null);
   const entry = features.data?.find((f) => f.feature === feature);
   if (entry?.allowed) return children;
-  return <Sheet title="Funzionalità" onClose={onClose} swipeBack>
+  return <Sheet title="Funzionalità" onClose={onClose}>
     <div className="card">{features.isPending ? <LoadingIndicator /> : features.isError ? 'Impossibile verificare l’accesso. Riprova.' : entry?.mode === 'premium' ? <PremiumNote>Questa funzione è riservata agli utenti Premium. {PREMIUM_HOW}</PremiumNote> : 'Funzionalità non disponibile.'}</div>
   </Sheet>;
 }

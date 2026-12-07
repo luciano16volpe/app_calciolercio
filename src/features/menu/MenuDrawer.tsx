@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { AdminIcon } from './AdminIcon';
 // Menu laterale (☰): intestazione con ruolo, Le mie leghe, Redazione, Gestione, Piattaforma, App.
 // Le sezioni dipendono dal ruolo nella lega attiva. Le voci di funzioni non ancora realizzate restano nascoste.
-// Si chiude con ✕, toccando la parte scura, trascinando verso sinistra o con Esc. Non si apre dal bordo (gesto di Safari).
+// Si chiude con ✕, toccando la parte scura o con Esc. Niente swipe: né per aprire né per chiudere.
 import { useEffect, useRef } from 'react';
 import { useAuth, useRole } from '../../app/auth';
 import { setSelectedLeague } from '../../app/league';
@@ -54,7 +54,6 @@ export function MenuDrawer({ data, onClose, covered = false, onOpenPanel, onGoSe
   const isSuper = superQ.data === true;
   const claims = usePendingClaims(lid, isAdmin);
   const proposals = useAdminRequests(lid, isOwner);
-  const startX = useRef<number | null>(null);
   const coveredRef = useRef(covered);
   useEffect(() => {
     coveredRef.current = covered;
@@ -76,7 +75,7 @@ export function MenuDrawer({ data, onClose, covered = false, onOpenPanel, onGoSe
   // la foto del mio giocatore (se ne ho una), per il cerchio in alto nel menu
   const mine = useMyPlayer(user?.id ?? null);
   const myPhoto = data && mine.data?.linked ? photoUrl(data.photos[mine.data.linked.id]) : null;
-  // il menu resta sotto il pannello: allo swipe indietro si vede subito il menu, non la pagina
+  // il menu resta sotto il pannello: chiudendo il pannello si torna subito al menu, non alla pagina
   const open = (p: Panel) => onOpenPanel(p);
   const roleChips = (
     <>
@@ -95,13 +94,6 @@ export function MenuDrawer({ data, onClose, covered = false, onOpenPanel, onGoSe
       <div className="menu-dim" onClick={onClose} aria-hidden="true" />
       <aside
         className="menu-drawer" id="menu-drawer" role="dialog" aria-modal="true" aria-label="Menu"
-        onTouchStart={(e) => { startX.current = e.touches[0]?.clientX ?? null; }}
-        onTouchEnd={(e) => {
-          const x0 = startX.current;
-          startX.current = null;
-          const x1 = e.changedTouches[0]?.clientX;
-          if (x0 !== null && x1 !== undefined && x0 - x1 > 70) onClose();
-        }}
       >
         <div className="menu-dh">
           <button type="button" className="x" onClick={onClose} aria-label="Chiudi il menu">✕</button>

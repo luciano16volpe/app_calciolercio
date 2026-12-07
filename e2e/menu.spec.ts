@@ -40,11 +40,10 @@ test('Menu: voci comuni e accesso alle funzioni giocatori', async ({ page }) => 
   for (const id of ['#menu-compare', '#menu-couples', '#menu-albo', '#menu-records']) await expect(page.locator(id)).toBeVisible();
 });
 
-test('Menu e sottosezioni si chiudono solo con swipe da destra verso sinistra', async ({ page }) => {
+test('Niente swipe: menu e schermate si chiudono solo con i tasti', async ({ page }) => {
   await setup(page);
   await openApp(page);
   await openMenu(page);
-  const drawer = page.locator('#menu-drawer');
   const swipe = async (selector: string, from: number, to: number) => {
     await page.locator(selector).evaluate((target, { from, to }) => {
       const touch = (x: number) => ({ identifier: 1, target, clientX: x, clientY: 200 });
@@ -56,93 +55,22 @@ test('Menu e sottosezioni si chiudono solo con swipe da destra verso sinistra', 
       emit('touchend', [], [end]);
     }, { from, to });
   };
-  await swipe('#menu-drawer', 10, 110);
+  const width = (page.viewportSize() as { width: number }).width;
+  const drawer = page.locator('#menu-drawer');
+  await swipe('#menu-drawer', 200, 20);
+  await swipe('#menu-drawer', 10, 200);
   await expect(drawer).toBeVisible();
-  await swipe('#menu-drawer', 200, 100);
-  await expect(drawer).toHaveCount(0);
 
-  await openMenu(page);
   await page.locator('#menu-players').click();
   await page.locator('#menu-couples').click();
   const sheet = page.locator('#sheet-coppie');
   await expect(sheet).toBeVisible();
-  await swipe('#sheet-coppie', 10, 110);
+  await swipe('#sheet-coppie', width - 10, 10);
+  await swipe('#sheet-coppie', 120, 20);
   await expect(sheet).toBeVisible();
-  const rightEdge = (page.viewportSize() as { width: number }).width - 10;
-  await swipe('#sheet-coppie', rightEdge, rightEdge - 100);
+  await expect(sheet).not.toHaveCSS('transform', /matrix\(1, 0, 0, 1, -/);
+  await sheet.getByRole('button', { name: 'Indietro' }).click();
   await expect(page.locator('#sheet-players-hub')).toBeVisible();
-});
-
-test('Giocatori: lo swipe dal bordo destro torna ai riquadri senza intercettare lo scorrimento centrale', async ({ page }) => {
-  await setup(page);
-  await openApp(page);
-  await openMenu(page);
-  await page.locator('#menu-players').click();
-  await page.locator('#menu-couples').click();
-  const sheet = page.locator('#sheet-coppie');
-  await expect(sheet).toBeVisible();
-  const swipe = async (x: number, dx: number, dy = 0) => {
-    await sheet.evaluate((el, { x, dx, dy }) => {
-      const target = el as HTMLElement;
-      const touch = (clientX: number, clientY: number) => ({ identifier: 1, target, clientX, clientY });
-      const emit = (type: string, touches: object[], changedTouches: object[]) => target.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches, changedTouches }));
-      const start = touch(x, 200);
-      const end = touch(x + dx, 200 + dy);
-      emit('touchstart', [start], [start]);
-      emit('touchmove', [end], [end]);
-      emit('touchend', [], [end]);
-    }, { x, dx, dy });
-  };
-  await swipe(120, -100);
-  await expect(sheet).toBeVisible();
-  await swipe((page.viewportSize() as { width: number }).width - 10, -100);
-  await expect(page.locator('#sheet-players-hub')).toBeVisible();
-});
-
-test('Menu: lo swipe dal bordo chiude anche le altre schermate con animazione', async ({ page }) => {
-  await setup(page);
-  await openApp(page);
-  await openMenu(page);
-  await page.locator('#menu-privacy').click();
-  const sheet = page.locator('#sheet-privacy');
-  await expect(sheet).toBeVisible();
-  await sheet.evaluate((target) => {
-    const touch = (x: number) => ({ identifier: 1, target, clientX: x, clientY: 200 });
-    const start = touch((target as HTMLElement).offsetWidth - 10);
-    const end = touch(start.clientX - 100);
-    target.dispatchEvent(Object.assign(new Event('touchstart', { bubbles: true }), { touches: [start], changedTouches: [start] }));
-    target.dispatchEvent(Object.assign(new Event('touchmove', { bubbles: true }), { touches: [end], changedTouches: [end] }));
-  });
-  await expect(sheet).toHaveCSS('transform', /matrix\(1, 0, 0, 1, -100, 0\)/);
-  await sheet.evaluate((target) => {
-    const end = { identifier: 1, target, clientX: (target as HTMLElement).offsetWidth - 110, clientY: 200 };
-    target.dispatchEvent(Object.assign(new Event('touchend', { bubbles: true }), { touches: [], changedTouches: [end] }));
-  });
-  await expect(sheet).toHaveCount(0);
-});
-
-test('Abbonamenti: lo swipe quasi completo termina senza attendere altri 200 ms', async ({ page }) => {
-  await setup(page, { rpc: { is_super_admin: true, admin_list_users: [], admin_premium_statuses: [] } });
-  await openApp(page);
-  await openMenu(page);
-  await page.locator('#menu-superadmin').click();
-  await page.locator('#menu-premium').click();
-  await page.getByRole('button', { name: /Abbonamenti/ }).click();
-  const sheet = page.locator('#sheet-platform-users');
-  await expect(sheet).toBeVisible();
-  const duration = await sheet.evaluate((target) => {
-    const touch = (x: number) => ({ identifier: 1, target, clientX: x, clientY: 200 });
-    const start = touch((target as HTMLElement).offsetWidth - 10);
-    const end = touch(10);
-    const emit = (type: string, touches: object[], changedTouches: object[]) => target.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches, changedTouches }));
-    emit('touchstart', [start], [start]);
-    emit('touchmove', [end], [end]);
-    emit('touchend', [], [end]);
-    return parseFloat(getComputedStyle(target).transitionDuration) * 1000;
-  });
-  expect(duration).toBeLessThanOrEqual(80);
-  await expect(page.locator('#sheet-premium')).toBeVisible();
-  await expect(sheet).toHaveCount(0);
 });
 
 test('Menu: le sezioni cambiano con il ruolo nella lega', async ({ page }) => {

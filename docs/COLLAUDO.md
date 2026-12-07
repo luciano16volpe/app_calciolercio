@@ -59,7 +59,7 @@ Gli incontri futuri devono restare visibili anche se rinviati alla stagione succ
 | Salvataggi atomici e modifiche concorrenti | `tests/db/atomic-saves.test.ts`, `tests/db/planned-match.test.ts` |
 | Schede coerenti | `e2e/scheda-coerente.spec.ts`, `tests/profile-season.test.ts` |
 | Anteprime protette | `e2e/gazzetta-privata.spec.ts` |
-| Swipe e Abbonamenti | `e2e/menu.spec.ts` |
+| Niente swipe (menu e schermate si chiudono coi tasti) | `e2e/menu.spec.ts` |
 | Più telefoni e ruoli | `e2e/scenario.spec.ts` |
 
 Non vengono più confrontati codice, markup o risultati prodotti dalla vecchia app. I test di dominio verificano esempi, soglie e invarianti delle regole attuali. Le fixture storiche restano dati per le prove.
@@ -98,6 +98,6 @@ Sviluppo successivo al rilascio `145dd2a`. Notifiche Standard per tutti; Premium
 2. Admin scaduto: gestione ordinaria disponibile, funzioni riservate non abilitate; ripristino al rinnovo.
 3. Richiesta di lega: approvazione/rifiuto e scadenza del richiedente prima della decisione.
 4. Cambio modalità su una sessione aperta: lo storico non deve restare accessibile tramite cache dopo una revoca.
-5. Telefoni fisici: installazione e aggiornamento PWA, push, foto/miniature, tema scuro, swipe e larghezza 412 px.
+5. Telefoni fisici: installazione e aggiornamento PWA, push, foto/miniature, tema scuro, swipe del Wrap e larghezza 412 px.
 6. ~~Seguire `docs/passaggio/PIANO_PASSAGGIO.md`~~ **Obsoleto**: il passaggio è concluso (vecchia app spenta, app nuova in uso).  
    _Testo originale:_ solo con il via al passaggio. Backup, inviti e modifica del vecchio sito restano azioni distinte.
