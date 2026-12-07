@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { releaseKeyboard, repairViewport, useConfirm } from '../../app/Dialogs';
 import { useAuth } from '../../app/auth';
@@ -99,18 +99,21 @@ export function FormationPollModal({ data, matchId, onClose }: { data: LeagueDat
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
   const state = poll.data;
-  const names = new Map(data.dataset.players.map((player) => [player.id, player.name]));
+  const names = useMemo(() => new Map(data.dataset.players.map((player) => [player.id, player.name])), [data.dataset.players]);
   const matchDate = data.dataset.matches.find((match) => match.id === matchId)?.date ?? '';
   const shareKey = `${matchId}:${state?.closes_at ?? ''}`;
   const readyShareImage = shareImage?.key === shareKey ? shareImage.blob : null;
   useEffect(() => {
     if (!state?.is_admin || !state.is_open) return;
     let active = true;
-    void drawFormationPollShare(matchId, matchDate, state.closes_at, state.options, data)
-      .then((canvas) => canvas.toBlob((blob) => { if (active && blob) setShareImage({ key: shareKey, blob }); }, 'image/png'))
-      .catch((error: unknown) => { if (active) console.error('Immagine formazioni non disponibile', error); });
+    try {
+      const canvas = drawFormationPollShare(matchDate, state.closes_at, state.options, names);
+      canvas.toBlob((blob) => { if (active && blob) setShareImage({ key: shareKey, blob }); }, 'image/png');
+    } catch (error) {
+      console.error('Immagine formazioni non disponibile', error);
+    }
     return () => { active = false; };
-  }, [data, matchId, matchDate, shareKey, state?.is_admin, state?.is_open, state?.closes_at, state?.options]);
+  }, [names, matchDate, shareKey, state?.is_admin, state?.is_open, state?.closes_at, state?.options]);
   const chosen = selection ?? state?.my_vote ?? null;
   const canVote = !!state?.is_open;
   const close = () => { releaseKeyboard(); onClose(); repairViewport(); };
