@@ -8,10 +8,11 @@
 @media(prefers-color-scheme:dark){html:not([data-theme="light"]) .menu-drawer{background:#141920}}
 html[data-theme="dark"] .menu-drawer{background:#141920}
 .menu-dh{background:linear-gradient(135deg,#1a4a8f,#2e69c4);padding:calc(16px + env(safe-area-inset-top,0px)) 14px 12px;color:#fff;position:relative;flex-shrink:0}
-.menu-dh .x{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top,0px));width:30px;height:30px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:15px;cursor:pointer}
+/* ✕ e ‹ grandi almeno 44 px: facili da toccare (non ci sono più gli swipe) */
+.menu-dh .x{position:absolute;right:8px;top:calc(8px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.22);color:#fff;font-size:22px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:manipulation}
 .menu-av{width:50px;height:50px;border-radius:50%;background:#e8eef8;color:#1a4a8f;font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.7);flex-shrink:0;overflow:hidden}
 .menu-av img{width:100%;height:100%;object-fit:cover}
-.menu-who{display:flex;gap:11px;align-items:center;padding-right:34px;min-width:0}
+.menu-who{display:flex;gap:11px;align-items:center;padding-right:48px;min-width:0}
 .menu-nm{font-size:16px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menu-em{font-size:11px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menu-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
@@ -47,8 +48,8 @@ html[data-theme="dark"] .sheet{background:#0f131a}
 html:has(.sheet) .bottom-nav{z-index:660}
 .sheet-admin .sheet-h{box-shadow:inset 0 -4px 0 var(--admin)}
 .sheet-staff .sheet-h{box-shadow:inset 0 -4px 0 var(--editor)}
-.sheet-h{min-height:48px;display:flex;align-items:center;gap:10px;padding:calc(2px + env(safe-area-inset-top,0px)) 12px 2px;background:linear-gradient(120deg,#1a4a8f,#2e69c4);color:#fff;font-weight:800;flex-shrink:0}
-.sheet-h button{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:0 6px;line-height:1}
+.sheet-h{min-height:56px;display:flex;align-items:center;gap:10px;padding:calc(2px + env(safe-area-inset-top,0px)) 12px 2px;background:linear-gradient(120deg,#1a4a8f,#2e69c4);color:#fff;font-weight:800;flex-shrink:0}
+.sheet-h button{flex:none;width:44px;height:44px;margin-left:-4px;border-radius:50%;background:rgba(255,255,255,.22);border:none;color:#fff;font-size:34px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 4px;cursor:pointer;touch-action:manipulation}
 .sheet-b{flex:1;overflow-y:auto;padding:14px 14px calc(88px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sheet-b .card{max-width:640px;margin-left:auto;margin-right:auto}
 .player-tile-wrap { background: linear-gradient(135deg, #342e70, #654573); }
