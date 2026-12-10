@@ -61,15 +61,18 @@ async function cleanup() {
   await db.exec('delete from matches');
 }
 
-test('catalogo: 100 regole, 420 varianti (5 per esito nelle fasce di voto), testi validi e al massimo 20 parole', async () => {
+const rotationRules = [7, 11, 65, 72];
+
+test('catalogo: 100 regole, 492 varianti, testi validi e al massimo 20 parole', async () => {
   const { rows } = await db.query<{ rule_id: number; outcome: string; title: string; description: string }>(
     'select rule_id,outcome,title,description from community_title_outcome_variants where active');
-  expect(rows).toHaveLength(420);
+  expect(rows).toHaveLength(492);
   expect(new Set(rows.map((r) => r.rule_id)).size).toBe(100);
   for (const outcome of ['WIN', 'LOSS', 'DRAW']) {
-    expect(rows.filter((r) => r.outcome === outcome)).toHaveLength(140);
+    expect(rows.filter((r) => r.outcome === outcome)).toHaveLength(164);
     for (let rule = 1; rule <= 100; rule += 1)
-      expect(rows.filter((r) => r.outcome === outcome && r.rule_id === rule), `R${rule} ${outcome}`).toHaveLength(rule <= 10 ? 5 : 1);
+      expect(rows.filter((r) => r.outcome === outcome && r.rule_id === rule), `R${rule} ${outcome}`)
+        .toHaveLength((rule <= 10 ? 5 : 1) + (rotationRules.includes(rule) ? 6 : 0));
   }
   // Nessun titolo ripetuto dentro lo stesso esito: altrimenti il controllo dei doppioni non servirebbe.
   for (const outcome of ['WIN', 'LOSS', 'DRAW']) {
@@ -81,7 +84,7 @@ test('catalogo: 100 regole, 420 varianti (5 per esito nelle fasce di voto), test
     expect(r.description.trim().split(/\s+/).length).toBeLessThanOrEqual(20);
   }
   const ids = (await db.query<{ id: string }>('select id from community_title_outcome_variants')).rows;
-  expect(new Set(ids.map((r) => r.id)).size).toBe(420);
+  expect(new Set(ids.map((r) => r.id)).size).toBe(492);
 });
 
 // [voti dei votanti, contatori, cronologia, [titolo vittoria, sconfitta, pareggio], regola attesa]
@@ -105,9 +108,10 @@ test.each(acceptance)('accettazione %s: regola, titolo e descrizione per ogni es
     const row = await titleOf(match);
     expect(row.community_title_rule, outcome).toBe(rule);
     expect(row.community_title_outcome).toBe(outcome);
-    expect(row.community_title).toBe(titles[index]);
+    if (!rotationRules.includes(rule)) expect(row.community_title).toBe(titles[index]);
     const catalog = await db.query<{ description: string }>(
-      'select description from community_title_outcome_variants where rule_id=$1 and outcome=$2 and title=$3', [rule, outcome, titles[index]]);
+      'select description from community_title_outcome_variants where rule_id=$1 and outcome=$2 and title=$3', [rule, outcome, row.community_title]);
+    expect(catalog.rows).toHaveLength(1);
     expect(row.community_description).toBe(catalog.rows[0]!.description);
     await cleanup();
   }
@@ -141,15 +145,48 @@ test('ricalcolo idempotente e correzione ufficiale WIN → LOSS aggiorna titolo 
   await db.query('update matches set score_a=0,score_b=1 where id=$1', [match]);
   const corrected = await titleOf(match);
   expect(corrected.community_title_outcome).toBe('LOSS');
-  expect(corrected.community_title).toBe('Il Compitino Bocciato');
+  expect(corrected.community_title_rule).toBe(7);
   expect(corrected.community_description).not.toBe(first.community_description);
   // Cambio di squadra: la stessa partita diventa una vittoria per chi passa ai Bianchi.
-  // Il compagno ha già «Il Minimo Sindacale»: chi arriva prende un altro testo della stessa fascia.
+  const teammate = await titleOf(match, players[1]);
   await db.query("update match_players set team='B' where match_id=$1 and player_id=$2", [match, players[0]]);
   const moved = await titleOf(match);
   expect(moved.community_title_outcome).toBe('WIN');
   expect(moved.community_title_rule).toBe(7);
-  expect((await titleOf(match, players[1])).community_title).toBe('Il Minimo Sindacale');
-  expect(moved.community_title).not.toBe('Il Minimo Sindacale');
+  expect((await titleOf(match, players[1])).community_title).toBe(teammate.community_title);
+  expect(moved.community_title).not.toBe(teammate.community_title);
+  await cleanup();
+});
+
+test('le ultime due partite proteggono titolo e descrizione anche se assegnati a un altro giocatore', async () => {
+  const first = await assign({ votes: [6.5], scoreA: 2, scoreB: 1 });
+  const previous = await titleOf(first);
+  const middle = await assign({ votes: [7], scoreA: 2, scoreB: 1 });
+  await db.query('begin');
+  try {
+    // Lascia in catalogo il testo precedente più un testo nuovo, entrambi validi.
+    const fresh = await db.query<{ id: string; title: string; description: string }>(
+      'select id,title,description from community_title_outcome_variants where rule_id=7 and outcome=$1 and title<>$2 order by id limit 1',
+      ['WIN', previous.community_title]);
+    const variant = fresh.rows[0]!;
+    await db.query("update community_title_outcome_variants set active=false where rule_id=7 and outcome='WIN' and id<>$1 and title<>$2",
+      [variant.id, previous.community_title]);
+    const next = await assign({ votes: [6.5], scoreA: 1, scoreB: 2 });
+    expect((await titleOf(next, players[1])).community_title).toBe(variant.title);
+    expect((await titleOf(next, players[1])).community_description).toBe(variant.description);
+    expect((await titleOf(middle)).community_title_rule).toBe(6);
+  } finally {
+    await db.query('rollback');
+    await cleanup();
+  }
+});
+
+test('le regole comuni compatibili alternano il fatto raccontato mantenendo esito e dati della partita', async () => {
+  const first = await assign({ votes: [6.5], g: 1, a: 1, scoreA: 2, scoreB: 1 });
+  expect((await titleOf(first)).community_title_rule).toBe(61);
+  const next = await assign({ votes: [6.5], g: 1, a: 1, scoreA: 2, scoreB: 1 });
+  const second = await titleOf(next);
+  expect(second.community_title_outcome).toBe('WIN');
+  expect([7, 11, 21]).toContain(second.community_title_rule);
   await cleanup();
 });

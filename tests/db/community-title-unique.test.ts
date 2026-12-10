@@ -38,15 +38,13 @@ async function play(d: PGlite, rows: Row[], scoreA: number, scoreB: number) {
 const titles = async (d: PGlite, match: string) => (await d.query<{ player_id: string; community_title: string; community_description: string; community_title_rule: number; community_title_variant: string }>(
   'select player_id,community_title,community_description,community_title_rule,community_title_variant from match_players where match_id=$1 order by player_id', [match])).rows;
 
-test('compagni con le stesse statistiche: il primo ha il testo principale, gli altri testi diversi della stessa fascia', async () => {
+test('compagni con le stesse statistiche ricevono titoli diversi della stessa fascia', async () => {
   const d = await setup();
   const match = await play(d, [
     { team: 'A', vote: 6.5 }, { team: 'A', vote: 6.5 }, { team: 'A', vote: 6.5 },
     { team: 'B', vote: 6.5 }, { team: 'B', vote: 6.5 },
   ], 3, 1);
   const rows = await titles(d, match);
-  expect(rows[0]!.community_title).toBe('Il Minimo Sindacale');
-  expect(rows[3]!.community_title).toBe('Il Compitino Bocciato');
   expect(rows.every((r) => r.community_title_rule === 7)).toBe(true);
   expect(new Set(rows.map((r) => r.community_title)).size).toBe(5);
   expect(new Set(rows.map((r) => r.community_description)).size).toBe(5);
@@ -61,36 +59,39 @@ test('pareggio: squadre diverse con lo stesso esito non si ripetono', async () =
   const d = await setup();
   const match = await play(d, [{ team: 'A', vote: 7 }, { team: 'B', vote: 7 }], 2, 2);
   const rows = await titles(d, match);
-  expect(rows[0]!.community_title).toBe('Il Professionista in Standby');
-  expect(rows[1]!.community_title).not.toBe('Il Professionista in Standby');
-  expect(rows[1]!.community_title_rule).toBe(6);
+  expect(rows.every((r) => r.community_title_rule === 6)).toBe(true);
+  expect(rows[1]!.community_title).not.toBe(rows[0]!.community_title);
 });
 
-test('titolo già preso: si passa alla regola successiva che si adatta, non a un testo extra', async () => {
+test('regola speciale senza testi liberi: ripiega sulle altre regole compatibili', async () => {
   const d = await setup();
   // Voto 5,5 con 2 gol: R020 (priorità 620), poi R012 (260), poi la fascia R008 (110).
   const match = await play(d, [{ team: 'A', vote: 5.5, g: 2 }, { team: 'A', vote: 5.5, g: 2 }, { team: 'A', vote: 5.5, g: 2 }], 1, 1);
   const rows = await titles(d, match);
   expect(rows.map((r) => r.community_title_rule)).toEqual([20, 12, 8]);
-  expect(rows.map((r) => r.community_title)).toEqual(['Gol Senza Gloria', 'Doppia Penetrazione Incompiuta', 'Il Rimandato con un Punto']);
+  expect(rows[0]!.community_title).toBe('Gol Senza Gloria');
+  expect(rows[1]!.community_title).toBe('Doppia Penetrazione Incompiuta');
+  expect(new Set(rows.map((r) => r.community_title)).size).toBe(3);
 });
 
 test('chi ha il voto più alto sceglie per primo', async () => {
   const d = await setup();
-  // Entrambi nella fascia 6–7: il 6,5 tiene il testo principale anche se il suo ID viene dopo.
-  const match = await play(d, [{ team: 'A', vote: 6 }, { team: 'A', vote: 6.5 }], 2, 0);
+  // Entrambi compatibili con R020, che ha un solo testo per il pareggio.
+  const match = await play(d, [{ team: 'A', vote: 5, g: 2 }, { team: 'A', vote: 5.5, g: 2 }], 2, 2);
   const rows = await titles(d, match);
-  expect(rows[1]!.community_title).toBe('Il Minimo Sindacale');
-  expect(rows[0]!.community_title).not.toBe('Il Minimo Sindacale');
+  expect(rows[1]!.community_title_rule).toBe(20);
+  expect(rows[0]!.community_title_rule).toBe(12);
 });
 
 test('ultima risorsa: finiti i testi liberi il titolo può ripetersi, senza errori', async () => {
   const d = await setup();
-  // Sei pareggi da 6,5 nella stessa fascia: 5 testi disponibili, il sesto ripete.
+  // Simula un catalogo esaurito con due soli testi disponibili per questo voto ed esito.
+  await d.exec(`update community_title_outcome_variants set active=false
+    where rule_id=7 and outcome='DRAW' and id not in ('R007_DRAW_01','R007_DRAW_02')`);
   const match = await play(d, Array.from({ length: 6 }, (_, i) => ({ team: (i % 2 ? 'B' : 'A') as 'A' | 'B', vote: 6.5 })), 0, 0);
   const rows = await titles(d, match);
   expect(rows.every((r) => r.community_title_rule === 7)).toBe(true);
-  expect(new Set(rows.map((r) => r.community_title)).size).toBe(5);
+  expect(new Set(rows.map((r) => r.community_title)).size).toBe(2);
 });
 
 test('ricalcolo stabile: stessa partita, stessi titoli', async () => {
@@ -114,4 +115,6 @@ test('partite già votate: la migrazione cambia solo i doppioni', async () => {
   expect(after[2]).toEqual(before[2]);
   expect(after[1]!.community_title).not.toBe(before[1]!.community_title);
   expect(after[1]!.community_title_rule).toBe(7);
+  await d.exec(readFileSync('supabase/migrations/20270127000000_rotazione_pagelle_lega.sql', 'utf8'));
+  expect(await titles(d, match)).toEqual(after);
 });
