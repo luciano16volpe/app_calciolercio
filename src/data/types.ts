@@ -601,6 +601,7 @@ export type Database = {
       matches: {
         Row: {
           betting_enabled: boolean
+          stats_confirmed: boolean
           goalkeeper_ids: string[]
           created_at: string
           created_by: string | null
@@ -621,6 +622,7 @@ export type Database = {
         }
         Insert: {
           betting_enabled?: boolean
+          stats_confirmed?: boolean
           goalkeeper_ids?: string[]
           created_at?: string
           created_by?: string | null
@@ -641,6 +643,7 @@ export type Database = {
         }
         Update: {
           betting_enabled?: boolean
+          stats_confirmed?: boolean
           goalkeeper_ids?: string[]
           created_at?: string
           created_by?: string | null

@@ -51,7 +51,8 @@ test('compagni con le stesse statistiche ricevono titoli diversi della stessa fa
   // Titolo e descrizione restano in coppia, come nel catalogo.
   for (const r of rows) {
     const cat = await d.query<{ title: string; description: string }>('select title,description from community_title_outcome_variants where id=$1', [r.community_title_variant]);
-    expect([r.community_title, r.community_description]).toEqual([cat.rows[0]!.title, cat.rows[0]!.description]);
+    expect(r.community_title).toBe(cat.rows[0]!.title);
+    expect(r.community_description).toContain(`${cat.rows[0]!.description} Voto `);
   }
 });
 
@@ -76,8 +77,8 @@ test('regola speciale senza testi liberi: ripiega sulle altre regole compatibili
 
 test('chi ha il voto più alto sceglie per primo', async () => {
   const d = await setup();
-  // Entrambi compatibili con R020, che ha un solo testo per il pareggio.
-  const match = await play(d, [{ team: 'A', vote: 5, g: 2 }, { team: 'A', vote: 5.5, g: 2 }], 2, 2);
+  // Entrambi compatibili con R020, che ha un solo testo per la sconfitta.
+  const match = await play(d, [{ team: 'A', vote: 5, g: 2 }, { team: 'A', vote: 5.5, g: 2 }], 4, 5);
   const rows = await titles(d, match);
   expect(rows[1]!.community_title_rule).toBe(20);
   expect(rows[0]!.community_title_rule).toBe(12);

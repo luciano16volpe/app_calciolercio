@@ -308,6 +308,7 @@ function PagellaDialog({ name, tit, desc, editorRating, editorial, onCancel, onD
 interface Draft {
   fields: Record<string, PlayerFields>;
   goallessPlayed: boolean;
+  statsConfirmed: boolean;
   notes: string;
   /** ora (hh:mm) e luogo */
   time: string;
@@ -335,6 +336,7 @@ function startDraft(m: Match, ratings: Rating[]): Draft {
     fields,
     base: Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, { tit: f.tit, desc: f.desc }])),
     goallessPlayed: String(m.scoreA) === '0' && String(m.scoreB) === '0',
+    statsConfirmed: m.statsConfirmed === true,
     notes: String(m.notes ?? ''),
     time: String(m.time ?? ''),
     place: String(m.place ?? ''),
@@ -469,12 +471,14 @@ function LoadedMatchCard({ data, matchId, onClose, act, canEdit = false, canEdit
       if (!go) return;
     }
     const notes = draft.notes.trim();
-    const headerChanged = plan.scoreA !== (m.scoreA ?? '') || plan.scoreB !== (m.scoreB ?? '') || notes !== String(m.notes ?? '') || draft.time !== String(m.time ?? '') || draft.place.trim() !== String(m.place ?? '') || draft.placeLat !== placeOf(m).lat || draft.placeLng !== placeOf(m).lng || draft.placeUrl !== placeOf(m).url;
+    const statsConfirmed = scored && draft.statsConfirmed;
+    const headerChanged = statsConfirmed !== (m.statsConfirmed === true) || plan.scoreA !== (m.scoreA ?? '') || plan.scoreB !== (m.scoreB ?? '') || notes !== String(m.notes ?? '') || draft.time !== String(m.time ?? '') || draft.place.trim() !== String(m.place ?? '') || draft.placeLat !== placeOf(m).lat || draft.placeLng !== placeOf(m).lng || draft.placeUrl !== placeOf(m).url;
     setBusy(true);
     try {
       toast('⏳ Salvataggio...');
       const untouched = new Set(Object.entries(draft.fields).filter(([k, f]) => f.id && f.tit === draft.base[k]?.tit && f.desc === draft.base[k]?.desc).map(([, f]) => f.id as string));
       await saveMatchRatings(matchId, plan.rows, untouched, headerChanged ? {
+        stats_confirmed: statsConfirmed,
         score_a: plan.scoreA === '' ? null : plan.scoreA,
         score_b: plan.scoreB === '' ? null : plan.scoreB,
         notes: notes || null, play_time: draft.time || null, place: draft.place.trim() || null,
@@ -637,6 +641,9 @@ function LoadedMatchCard({ data, matchId, onClose, act, canEdit = false, canEdit
               <input type="checkbox" checked={draft.goallessPlayed} onChange={(event) => upd({ goallessPlayed: event.target.checked })} /> Partita giocata 0‑0
             </label> : null}
             {full ? <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--text2)', marginBottom: 8 }}>Risultato calcolato da gol e autogol dei giocatori.</div> : null}
+             {full && draft && scoreKnown ? <label style={{ display: 'block', fontSize: 12, color: 'var(--text2)', marginBottom: 8 }}>
+               <input type="checkbox" checked={draft.statsConfirmed} onChange={(event) => upd({ statsConfirmed: event.target.checked })} /> Tabellino completo, i campi vuoti valgono zero
+             </label> : null}
             {!editing ? <Highlights data={data} m={m} ratings={ratings} finalized={communityVote.data?.finalized === true} disagreement={disagreement.data} /> : null}
             {!editing ? <CommunityVoteControls match={m} state={communityVote.data} canEdit={canEdit} userId={user?.id} /> : null}
             <div className="gaz-sec" id="gaz-sec">

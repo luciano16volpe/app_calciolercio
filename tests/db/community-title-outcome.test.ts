@@ -23,7 +23,7 @@ afterAll(async () => { await db.close(); });
 
 interface Case {
   votes: number[]; g?: number; a?: number; m?: number; ag?: number; rs?: number;
-  scoreA: number | null; scoreB: number | null; history?: number[];
+  scoreA: number | null; scoreB: number | null; history?: number[]; statsConfirmed?: boolean;
 }
 // Assegna il titolo a un giocatore della squadra A (Blu) e, se richiesto, a uno della squadra B.
 async function assign(c: Case, vote = true) {
@@ -38,7 +38,8 @@ async function assign(c: Case, vote = true) {
     await db.query("insert into match_players(match_id,player_id,team,rating) values ($1,$2,'A',$3)", [old, players[0], rating]);
     order += 1;
   }
-  await db.query('insert into matches(id,league_id,date,score_a,score_b) values ($1,$2,$3,$4,$5)', [match, league, day(0), c.scoreA, c.scoreB]);
+  await db.query('insert into matches(id,league_id,date,score_a,score_b,stats_confirmed) values ($1,$2,$3,$4,$5,$6)',
+    [match, league, day(0), c.scoreA, c.scoreB, c.statsConfirmed ?? true]);
   await db.query(`insert into match_players(match_id,player_id,team,goals,assist,meta,autogol,rigori_sbagliati)
     values ($1,$2,'A',$3,$4,$5,$6,$7)`, [match, players[0], c.g ?? 0, c.a ?? 0, c.m ?? 0, c.ag ?? 0, c.rs ?? 0]);
   await db.query("insert into match_players(match_id,player_id,team,goals,assist,meta,autogol,rigori_sbagliati) values ($1,$2,'B',$3,$4,$5,$6,$7)",
@@ -63,13 +64,13 @@ async function cleanup() {
 
 const rotationRules = [7, 11, 65, 72];
 
-test('catalogo: 100 regole, 492 varianti, testi validi e al massimo 20 parole', async () => {
+test('catalogo: 110 regole, 512 varianti e testi di catalogo di al massimo 20 parole', async () => {
   const { rows } = await db.query<{ rule_id: number; outcome: string; title: string; description: string }>(
     'select rule_id,outcome,title,description from community_title_outcome_variants where active');
-  expect(rows).toHaveLength(492);
-  expect(new Set(rows.map((r) => r.rule_id)).size).toBe(100);
-  for (const outcome of ['WIN', 'LOSS', 'DRAW']) {
-    expect(rows.filter((r) => r.outcome === outcome)).toHaveLength(164);
+  expect(rows).toHaveLength(512);
+  expect(new Set(rows.map((r) => r.rule_id)).size).toBe(110);
+  for (const [outcome, count] of [['WIN', 174], ['LOSS', 170], ['DRAW', 168]] as const) {
+    expect(rows.filter((r) => r.outcome === outcome)).toHaveLength(count);
     for (let rule = 1; rule <= 100; rule += 1)
       expect(rows.filter((r) => r.outcome === outcome && r.rule_id === rule), `R${rule} ${outcome}`)
         .toHaveLength((rule <= 10 ? 5 : 1) + (rotationRules.includes(rule) ? 6 : 0));
@@ -84,7 +85,7 @@ test('catalogo: 100 regole, 492 varianti, testi validi e al massimo 20 parole', 
     expect(r.description.trim().split(/\s+/).length).toBeLessThanOrEqual(20);
   }
   const ids = (await db.query<{ id: string }>('select id from community_title_outcome_variants')).rows;
-  expect(new Set(ids.map((r) => r.id)).size).toBe(492);
+  expect(new Set(ids.map((r) => r.id)).size).toBe(512);
 });
 
 // [voti dei votanti, contatori, cronologia, [titolo vittoria, sconfitta, pareggio], regola attesa]
@@ -112,7 +113,7 @@ test.each(acceptance)('accettazione %s: regola, titolo e descrizione per ogni es
     const catalog = await db.query<{ description: string }>(
       'select description from community_title_outcome_variants where rule_id=$1 and outcome=$2 and title=$3', [rule, outcome, row.community_title]);
     expect(catalog.rows).toHaveLength(1);
-    expect(row.community_description).toBe(catalog.rows[0]!.description);
+    expect(row.community_description).toMatch(`${catalog.rows[0]!.description} Voto `);
     await cleanup();
   }
 });
@@ -173,7 +174,7 @@ test('le ultime due partite proteggono titolo e descrizione anche se assegnati a
       [variant.id, previous.community_title]);
     const next = await assign({ votes: [6.5], scoreA: 1, scoreB: 2 });
     expect((await titleOf(next, players[1])).community_title).toBe(variant.title);
-    expect((await titleOf(next, players[1])).community_description).toBe(variant.description);
+    expect((await titleOf(next, players[1])).community_description).toContain(`${variant.description} Voto `);
     expect((await titleOf(middle)).community_title_rule).toBe(6);
   } finally {
     await db.query('rollback');
@@ -188,5 +189,65 @@ test('le regole comuni compatibili alternano il fatto raccontato mantenendo esit
   const second = await titleOf(next);
   expect(second.community_title_outcome).toBe('WIN');
   expect([7, 11, 21]).toContain(second.community_title_rule);
+  await cleanup();
+});
+
+test('il contrasto tra tripletta e sconfitta usa i numeri e il risultato dal punto di vista del giocatore', async () => {
+  const match = await assign({ votes: [7.5], g: 3, scoreA: 7, scoreB: 8, statsConfirmed: false });
+  const row = await titleOf(match);
+  expect(row.community_title_rule).toBe(101);
+  expect(row.community_description).toContain('3 gol');
+  expect(row.community_description).toContain('7–8');
+  expect(row.community_description).not.toContain('{{');
+  await cleanup();
+});
+
+test('uno zero predefinito non diventa un fatto, uno zero confermato può entrare in pagella', async () => {
+  const match = await assign({ votes: [8], scoreA: 2, scoreB: 1, statsConfirmed: false });
+  expect((await titleOf(match)).community_title_rule).toBe(5);
+  await db.query('update matches set stats_confirmed=true where id=$1', [match]);
+  expect((await titleOf(match)).community_title_rule).toBe(109);
+  await cleanup();
+});
+
+test('la famiglia ruota anche quando si tratta di un titolo diverso della stessa regola', async () => {
+  const first = await assign({ votes: [7.5], scoreA: 7, scoreB: 8 });
+  const input = { votes: [7.5], g: 3, scoreA: 7, scoreB: 8 };
+  await db.query('begin');
+  let family: string;
+  const familyAt = async (id: string) => (await db.query<{ joke_family: string }>(`
+    select v.joke_family from match_players mp join community_title_outcome_variants v on v.id=mp.community_title_variant
+    where mp.match_id=$1 and mp.player_id=$2
+  `, [id, players[0]])).rows[0]!.joke_family;
+  try {
+    family = await familyAt(await assign(input));
+  } finally {
+    await db.query('rollback');
+  }
+  counter -= 1; // Stesso ID della partita di prova: cambia soltanto la famiglia già vista.
+  await db.query('update match_players set community_title=null where match_id=$1', [first]);
+  await db.query(`update match_players mp set community_title=v.title, community_description=v.description, community_title_variant=v.id
+    from community_title_outcome_variants v where mp.match_id=$1 and mp.player_id=$2 and v.id=$3`,
+    [first, players[1], family === 'ufficio' ? 'R106_WIN_01' : 'R104_LOSS_01']);
+  expect(await familyAt(await assign(input))).not.toBe(family);
+  await cleanup();
+});
+
+test.each([
+  [102, { votes: [7], g: 2, scoreA: 3, scoreB: 3 }, '2 gol'],
+  [103, { votes: [5.5], scoreA: 5, scoreB: 2 }, '5,5'],
+  [104, { votes: [8.5], scoreA: 2, scoreB: 5 }, '8,5'],
+  [105, { votes: [7.5], scoreA: 0, scoreB: 0 }, '7,5'],
+  [106, { votes: [7], g: 1, ag: 1, scoreA: 4, scoreB: 3 }, '1 autogol'],
+  [107, { votes: [7], a: 2, scoreA: 2, scoreB: 3 }, '2 assist'],
+  [108, { votes: [7.5], history: [5.5, 6, 6], scoreA: 3, scoreB: 2 }, '5,8'],
+  [110, { votes: [6.5], g: 2, scoreA: 3, scoreB: 2 }, '6,5'],
+] satisfies Array<[number, Case, string]>)('contrasto R%s con i dati ufficiali', async (rule, input, fact) => {
+  const match = await assign({ ...input, statsConfirmed: false });
+  const row = await titleOf(match);
+  expect(row.community_title_rule).toBe(rule);
+  expect(row.community_description).toContain(fact);
+  expect(row.community_description).toContain(`${input.scoreA}–${input.scoreB}`);
+  expect(row.community_description).not.toContain('{{');
   await cleanup();
 });

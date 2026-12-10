@@ -139,12 +139,12 @@ test('un errore di inserimento in rosa annulla anche giocatore e audit', async (
 
 test('salva pagelle e intestazione insieme, preservando testi non toccati', async () => {
   await asUser(admin);
-  const header = { score_a: 9, score_b: 3, notes: 'Note', play_time: '20:00', place: 'Nuovo campo' };
+  const header = { score_a: 9, score_b: 3, stats_confirmed: true, notes: 'Note', play_time: '20:00', place: 'Nuovo campo' };
   await db.query(ratingsSql, [match, JSON.stringify([row(p1, { write_text: false }), row(p2)]), JSON.stringify(header), [p1]]);
   expect((await db.query('select rating::float, editor_rating::float, goals, titolo, descrizione from match_players where match_id = $1 and player_id = $2', [match, p1])).rows)
     .toEqual([{ rating: 6, editor_rating: 8, goals: 2, titolo: 'Originale', descrizione: 'Testo originale' }]);
-  expect((await db.query('select score_a, score_b, place from matches where id = $1', [match])).rows)
-    .toEqual([{ score_a: 9, score_b: 3, place: 'Nuovo campo' }]);
+  expect((await db.query('select score_a, score_b, stats_confirmed, place from matches where id = $1', [match])).rows)
+    .toEqual([{ score_a: 9, score_b: 3, stats_confirmed: true, place: 'Nuovo campo' }]);
 });
 
 test('senza intestazione conserva risultato, note, ora e luogo', async () => {

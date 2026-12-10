@@ -22,6 +22,7 @@ export async function updatePlannedMatch(original: Match, plan: { date: string; 
 }
 
 export interface MatchHeader {
+  stats_confirmed?: boolean;
   score_a: number | null;
   score_b: number | null;
   notes: string | null;

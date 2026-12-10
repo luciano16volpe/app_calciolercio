@@ -25,6 +25,7 @@ export interface Match {
   teamA?: TeamEntry[];
   teamB?: TeamEntry[];
   goalkeeperIds?: string[];
+  statsConfirmed?: boolean;
   [extra: string]: unknown;
 }
 
