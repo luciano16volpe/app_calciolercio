@@ -218,11 +218,13 @@ Le decisioni recenti dell'utente prevalgono sulle descrizioni delle fasi inizial
 - La classifica Dollalerci ordina il guadagno netto dalle partite calcolate. Credito iniziale e ricariche settimanali non contano. Le scelte 1-X-2 degli altri membri diventano visibili solo dopo la chiusura della partita.
 - Fasi: 1) conto e ricarica (fatto) · 2) puntate (fatto) · 3) montepremi e classifica per dollalerci (fatto).
 
-## Titoli dei votanti per esito (catalogo v3)
-- Il catalogo in `community_title_outcome_variants` contiene 110 condizioni e 512 coppie titolo-descrizione. Dieci condizioni raccontano contrasti verificabili tra risultato, voto e statistiche individuali. Il punteggio è riportato dal punto di vista della squadra del giocatore. Ogni descrizione mostra il risultato e i numeri pertinenti. L’assegnazione richiede risultato ufficiale e voto finale.
+## Titoli dei votanti per esito (catalogo v4)
+- Il catalogo in `community_title_outcome_variants` contiene 120 condizioni e 560 coppie titolo-descrizione. Il punteggio è riportato dal punto di vista della squadra del giocatore. Ogni descrizione mostra il risultato e i numeri pertinenti. L’assegnazione richiede risultato ufficiale e voto finale.
+- Cinque regole usano la designazione a portiere fisso della partita. Tre usano il ruolo primario dichiarato in rosa per difesa, centrocampo e attacco. Il ruolo in rosa descrive il profilo del giocatore. Le regole sui portieri fissi richiedono la designazione nella formazione della partita.
+- I confronti personali usano le partite già giocate nella stessa lega e i voti ufficiali precedenti, comprese le vecchie pagelle che facevano media. Le regole confrontano la prestazione con le ultime tre pagelle valide, con le ultime tre da portiere fisso o con il massimo stagionale dopo almeno quattro voti precedenti nella stagione.
 - Le pagelle si assegnano in ordine di voto dei votanti, dal più alto al più basso. Si evitano le varianti già assegnate nella stessa partita e nelle due precedenti della lega, dando precedenza ai testi liberi nella partita in corso. Tra le alternative compatibili ruotano anche le famiglie di battute e le regole comuni. Le prestazioni particolari privilegiano la regola più specifica tra le varianti ancora disponibili. La scelta è deterministica.
 - L’admin può confermare il tabellino dalla scheda partita in modifica. Con la conferma, i campi vuoti valgono zero. In sua assenza, i valori positivi registrati sono utilizzabili e gli zeri predefiniti restano dati mancanti. Lo storico parte senza conferma.
-- Dopo la finalizzazione, una correzione del risultato, della squadra, dei contatori o della conferma del tabellino aggiorna insieme titolo e descrizione. La migrazione conserva le pagelle già assegnate.
+- Dopo la finalizzazione, una correzione del risultato, della squadra, dei contatori o della conferma del tabellino aggiorna insieme titolo e descrizione per le nuove pagelle. Quelle dei cataloghi precedenti conservano titolo e descrizione già assegnati, anche dopo un ricalcolo o una riapertura del voto.
 - Nel quadro riassuntivo della partita e nell'immagine 🖼️ Riepilogo la pagella non compare (né titolo né descrizione): solo nomi, voti e statistiche.
 
 ## LEGA WRAPPED (riepilogo di stagione della lega)

@@ -23,7 +23,9 @@ afterAll(async () => { await db.close(); });
 
 interface Case {
   votes: number[]; g?: number; a?: number; m?: number; ag?: number; rs?: number;
-  scoreA: number | null; scoreB: number | null; history?: number[]; statsConfirmed?: boolean;
+  scoreA: number | null; scoreB: number | null; statsConfirmed?: boolean;
+  fixedKeeper?: 'A' | 'B'; rosterRole?: 'POR' | 'DIF' | 'MED' | 'ATT';
+  history?: ReadonlyArray<number | { rating?: number; editor?: number; date?: string; fixedKeeper?: boolean; open?: boolean }>;
 }
 // Assegna il titolo a un giocatore della squadra A (Blu) e, se richiesto, a uno della squadra B.
 async function assign(c: Case, vote = true) {
@@ -31,15 +33,23 @@ async function assign(c: Case, vote = true) {
   const match = `20000000-0000-4000-8000-0000000100${String(counter).padStart(2, '0')}`;
   const day = (offset: number) => `2026-03-${String(10 + offset).padStart(2, '0')}`;
   let order = 0;
-  for (const rating of c.history ?? []) {
+  for (const entry of c.history ?? []) {
     // Cronologia: dalla più vecchia alla più recente.
+    const oldMatch = typeof entry === 'number' ? { rating: entry } : entry;
     const old = (await db.query<{ id: string }>('select gen_random_uuid()::text as id')).rows[0]!.id;
-    await db.query('insert into matches(id,league_id,date,score_a,score_b) values ($1,$2,$3,1,0)', [old, league, `2026-02-${String(10 + order).padStart(2, '0')}`]);
-    await db.query("insert into match_players(match_id,player_id,team,rating) values ($1,$2,'A',$3)", [old, players[0], rating]);
+    const date = oldMatch.date ?? `2026-02-${String(10 + order).padStart(2, '0')}`;
+    await db.query('insert into matches(id,league_id,date,score_a,score_b,goalkeeper_ids) values ($1,$2,$3,1,0,$4)',
+      [old, league, date, oldMatch.fixedKeeper ? [players[0]] : []]);
+    await db.query("insert into match_players(match_id,player_id,team,rating,editor_rating) values ($1,$2,'A',$3,$4)",
+      [old, players[0], oldMatch.rating ?? null, oldMatch.editor ?? null]);
+    // Il risultato apre il sondaggio automaticamente. Lo storico pre-sondaggio usa direttamente il voto salvato.
+    if (!oldMatch.open) await db.query('delete from community_vote_settings where match_id=$1', [old]);
     order += 1;
   }
-  await db.query('insert into matches(id,league_id,date,score_a,score_b,stats_confirmed) values ($1,$2,$3,$4,$5,$6)',
-    [match, league, day(0), c.scoreA, c.scoreB, c.statsConfirmed ?? true]);
+  if (c.rosterRole) await db.query('update players set roles=$1 where id=$2', [[c.rosterRole], players[0]]);
+  const keeperIds = c.fixedKeeper ? [players[c.fixedKeeper === 'A' ? 0 : 1]] : [];
+  await db.query('insert into matches(id,league_id,date,score_a,score_b,stats_confirmed,goalkeeper_ids) values ($1,$2,$3,$4,$5,$6,$7)',
+    [match, league, day(0), c.scoreA, c.scoreB, c.statsConfirmed ?? true, keeperIds]);
   await db.query(`insert into match_players(match_id,player_id,team,goals,assist,meta,autogol,rigori_sbagliati)
     values ($1,$2,'A',$3,$4,$5,$6,$7)`, [match, players[0], c.g ?? 0, c.a ?? 0, c.m ?? 0, c.ag ?? 0, c.rs ?? 0]);
   await db.query("insert into match_players(match_id,player_id,team,goals,assist,meta,autogol,rigori_sbagliati) values ($1,$2,'B',$3,$4,$5,$6,$7)",
@@ -59,17 +69,17 @@ const titleOf = async (match: string, player = players[0]) =>
   (await db.query<{ community_title: string | null; community_description: string | null; community_title_rule: number | null; community_title_outcome: string | null }>(
     'select community_title,community_description,community_title_rule,community_title_outcome from match_players where match_id=$1 and player_id=$2', [match, player])).rows[0]!;
 async function cleanup() {
-  await db.exec('delete from matches');
+  await db.exec("delete from matches; update players set roles='{}' where cardinality(roles)>0");
 }
 
 const rotationRules = [7, 11, 65, 72];
 
-test('catalogo: 110 regole, 512 varianti e testi di catalogo di al massimo 20 parole', async () => {
+test('catalogo: 120 regole, 560 varianti e testi di catalogo di al massimo 20 parole', async () => {
   const { rows } = await db.query<{ rule_id: number; outcome: string; title: string; description: string }>(
     'select rule_id,outcome,title,description from community_title_outcome_variants where active');
-  expect(rows).toHaveLength(512);
-  expect(new Set(rows.map((r) => r.rule_id)).size).toBe(110);
-  for (const [outcome, count] of [['WIN', 174], ['LOSS', 170], ['DRAW', 168]] as const) {
+  expect(rows).toHaveLength(560);
+  expect(new Set(rows.map((r) => r.rule_id)).size).toBe(120);
+  for (const [outcome, count] of [['WIN', 190], ['LOSS', 186], ['DRAW', 184]] as const) {
     expect(rows.filter((r) => r.outcome === outcome)).toHaveLength(count);
     for (let rule = 1; rule <= 100; rule += 1)
       expect(rows.filter((r) => r.outcome === outcome && r.rule_id === rule), `R${rule} ${outcome}`)
@@ -82,10 +92,10 @@ test('catalogo: 110 regole, 512 varianti e testi di catalogo di al massimo 20 pa
   }
   for (const r of rows) {
     expect(r.title.trim()).not.toBe('');
-    expect(r.description.trim().split(/\s+/).length).toBeLessThanOrEqual(20);
+    expect(r.description.trim().split(/\s+/).length, r.title).toBeLessThanOrEqual(20);
   }
   const ids = (await db.query<{ id: string }>('select id from community_title_outcome_variants')).rows;
-  expect(new Set(ids.map((r) => r.id)).size).toBe(512);
+  expect(new Set(ids.map((r) => r.id)).size).toBe(560);
 });
 
 // [voti dei votanti, contatori, cronologia, [titolo vittoria, sconfitta, pareggio], regola attesa]
@@ -249,5 +259,102 @@ test.each([
   expect(row.community_description).toContain(fact);
   expect(row.community_description).toContain(`${input.scoreA}–${input.scoreB}`);
   expect(row.community_description).not.toContain('{{');
+  await cleanup();
+});
+
+test.each([
+  [111, { votes: [7.5], scoreA: 0, scoreB: 0, fixedKeeper: 'A' }, 'portiere fisso'],
+  [112, { votes: [7.5], scoreA: 2, scoreB: 0, fixedKeeper: 'A' }, 'portiere fisso'],
+  [113, { votes: [8], scoreA: 2, scoreB: 5, fixedKeeper: 'A' }, 'portiere fisso'],
+  [114, { votes: [7], g: 1, scoreA: 2, scoreB: 3, fixedKeeper: 'A' }, '1 gol'],
+  [115, { votes: [7.5], scoreA: 2, scoreB: 1, fixedKeeper: 'A', history: [
+    { rating: 5.5, fixedKeeper: true }, { rating: 6, fixedKeeper: true }, { rating: 6, fixedKeeper: true }, 8.5,
+  ] }, '5,8'],
+  [116, { votes: [7], g: 2, scoreA: 3, scoreB: 2, rosterRole: 'DIF' }, 'difensore di ruolo'],
+  [117, { votes: [7.5], a: 3, scoreA: 4, scoreB: 4, rosterRole: 'MED' }, '3 assist'],
+  [118, { votes: [7], a: 2, scoreA: 4, scoreB: 2, rosterRole: 'ATT' }, 'zero gol e 2 assist'],
+  [120, { votes: [8], scoreA: 2, scoreB: 2, history: [5.5, 6, 6] }, '5,8'],
+] satisfies Array<[number, Case, string]>)('pagella R%s personalizzata con fatti verificabili', async (rule, input, fact) => {
+  const match = await assign(input);
+  const row = await titleOf(match);
+  expect(row.community_title_rule).toBe(rule);
+  expect(row.community_description?.toLowerCase()).toContain(fact);
+  expect(row.community_description).toContain(`${input.scoreA}–${input.scoreB}`);
+  expect(row.community_description).not.toContain('{{');
+  await cleanup();
+});
+
+test('il portiere dei Bianchi usa il risultato della propria squadra e ha precedenza sul ruolo in rosa', async () => {
+  const match = await assign({ votes: [7.5], scoreA: 0, scoreB: 2, fixedKeeper: 'B', rosterRole: 'POR' });
+  const blu = await titleOf(match);
+  const bianchi = await titleOf(match, players[1]);
+  expect(blu.community_title_rule).not.toBe(112);
+  expect(bianchi.community_title_rule).toBe(112);
+  expect(bianchi.community_description).toContain('2–0');
+  await cleanup();
+
+  const keeperWithOutfieldRole = await assign({ votes: [7.5], scoreA: 3, scoreB: 2, fixedKeeper: 'A', rosterRole: 'DIF', g: 2 });
+  expect((await titleOf(keeperWithOutfieldRole)).community_title_rule).toBe(114);
+  await cleanup();
+});
+
+test('i ruoli richiedono un’assegnazione esplicita e lo zero gol richiede la conferma', async () => {
+  const flyingKeeper = await assign({ votes: [7.5], scoreA: 0, scoreB: 0, rosterRole: 'POR' });
+  expect((await titleOf(flyingKeeper)).community_title_rule).toBe(105);
+  await cleanup();
+
+  const unconfirmed = await assign({ votes: [7], scoreA: 4, scoreB: 2, a: 2, rosterRole: 'ATT', statsConfirmed: false });
+  expect((await titleOf(unconfirmed)).community_title_rule).not.toBe(118);
+  await db.query('update matches set stats_confirmed=true where id=$1', [unconfirmed]);
+  expect((await titleOf(unconfirmed)).community_title_rule).toBe(118);
+  await cleanup();
+
+  const notEnoughKeeperGames = await assign({ votes: [7.5], scoreA: 2, scoreB: 1, fixedKeeper: 'A', history: [
+    { rating: 5.5, fixedKeeper: true }, { rating: 6, fixedKeeper: true }, 6,
+  ] });
+  expect((await titleOf(notEnoughKeeperGames)).community_title_rule).not.toBe(115);
+  await cleanup();
+});
+
+test('il primato usa i voti ufficiali precedenti della stessa stagione', async () => {
+  const valid = [
+    { rating: 8, date: '2026-03-01' }, { rating: 7, date: '2026-03-02' },
+    { rating: 7.5, date: '2026-03-03' }, { rating: 8, date: '2026-03-04' },
+  ];
+  const otherVotes = [
+    { rating: 10, date: '2026-02-28' }, { editor: 10, date: '2026-03-05' },
+    { rating: 10, open: true, date: '2026-03-06' },
+  ];
+  for (const [vote, history, record] of [
+    [8.5, [...valid, ...otherVotes], true],
+    [8, [...valid, ...otherVotes], false],
+    [8.5, [...valid.slice(0, 3), ...otherVotes], false],
+  ] as const) {
+    const match = await assign({ votes: [vote], scoreA: 2, scoreB: 2, history });
+    const row = await titleOf(match);
+    expect(row.community_title_rule === 119).toBe(record);
+    if (record) {
+      expect(row.community_description).toContain('8,5');
+      expect(row.community_description).toContain('stagionale');
+      expect(row.community_description).not.toContain('{{');
+    }
+    await cleanup();
+  }
+});
+
+test('ricalcoli e riaperture conservano le pagelle dei cataloghi precedenti', async () => {
+  const match = await assign({ votes: [7.5], scoreA: 2, scoreB: 0, fixedKeeper: 'A' });
+  await db.query(`update match_players set community_title_catalog=3,community_title='Titolo storico',
+    community_description='Descrizione storica' where match_id=$1 and player_id=$2`, [match, players[0]]);
+  const saved = await titleOf(match);
+  await db.query('update matches set score_a=1,score_b=2 where id=$1', [match]);
+  await db.query('select assign_community_title($1,$2)', [match, players[0]]);
+  expect(await titleOf(match)).toEqual(saved);
+  await db.query('update community_vote_settings set finalized_at=null where match_id=$1', [match]);
+  expect(await titleOf(match)).toEqual(saved);
+  expect((await titleOf(match, players[1])).community_title).toBeNull();
+  await db.query('update community_vote_settings set finalized_at=now() where match_id=$1', [match]);
+  expect(await titleOf(match)).toEqual(saved);
+  expect((await titleOf(match, players[1])).community_title).toBeTruthy();
   await cleanup();
 });
